@@ -498,7 +498,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     pmrem.dispose();
 
     // Soft exponential depth fog matched to twilight sky horizon
-    scene.fog = new T.FogExp2("#3b1d5c", 0.0155);
+    scene.fog = new T.FogExp2("#5f477c", 0.0155);
 
     const hemi = new T.HemisphereLight("#d1b8ff", "#255745", 1.48);
     scene.add(hemi);
@@ -635,6 +635,108 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     }
 
     // ------------------------------------------------------------------
+    // -------- Background berlapis (ilustrasi), menempel di kamera --------
+    skyGroup.visible = false;
+    scene.add(camera);
+    const BG_D = 240;
+    const bgGeo = new T.PlaneGeometry(1, 1);
+    const bgVert = "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }";
+    // Kebalikan tone mapping ACES agar warna ilustrasi tetap sama seperti aslinya
+    const bgUnACES = `
+      vec3 unACES(vec3 c){
+        mat3 mi = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
+        mat3 mo = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
+        vec3 y = clamp(inverse(mo) * c, 0.0, 0.96);
+        vec3 a = 0.983729*y - 1.0, b = 0.432951*y - 0.0245786, k = 0.238081*y + 0.000090537;
+        vec3 v = (-b - sqrt(b*b - 4.0*a*k)) / (2.0*a);
+        return min(inverse(mi) * v * 0.6 / ${renderer.toneMappingExposure.toFixed(3)}, vec3(1.07));
+      }`;
+    const bgQuad = (material, order) => {
+      const m = new T.Mesh(bgGeo, material);
+      m.renderOrder = order; m.frustumCulled = false;
+      camera.add(m);
+      return m;
+    };
+    const bgSkyMat = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false,
+      uniforms: {
+        uHz: { value: 0.45 }, uT: { value: 0 }, uAsp: { value: 1 },
+        c0: { value: new T.Color("#2d2556") }, c1: { value: new T.Color("#504581") }, c2: { value: new T.Color("#9373ab") },
+        c3: { value: new T.Color("#d3a6bb") }, c4: { value: new T.Color("#efc6a6") }, c5: { value: new T.Color("#a57c9e") }
+      },
+      vertexShader: bgVert,
+      fragmentShader: `
+        uniform float uHz, uT, uAsp; uniform vec3 c0,c1,c2,c3,c4,c5; varying vec2 vUv;
+        ${bgUnACES}
+        void main(){
+          float r = (1.0 - vUv.y) / uHz * 0.70;
+          vec3 c = mix(c0, c1, smoothstep(0.0, 0.2, r));
+          c = mix(c, c2, smoothstep(0.2, 0.4, r));
+          c = mix(c, c3, smoothstep(0.4, 0.55, r));
+          c = mix(c, c4, smoothstep(0.55, 0.68, r));
+          c = mix(c, c5, smoothstep(0.72, 0.9, r));
+          vec2 g = vec2(vUv.x * uAsp, vUv.y) * 38.0;
+          float h = fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453);
+          float star = step(0.93, h) * smoothstep(0.09, 0.0, length(fract(g) - 0.5)) * (1.0 - smoothstep(0.15, 0.45, r));
+          c += star * (0.5 + 0.35 * sin(uT * 2.0 + h * 90.0)) * vec3(1.0, 0.9, 0.7);
+          gl_FragColor = vec4(unACES(c), 1.0);
+        }`
+    });
+    const bgSky = bgQuad(bgSkyMat, -20);
+    const bgLoader = new T.TextureLoader();
+    const bgLayer = (name, order) => {
+      const mat = new T.ShaderMaterial({
+        transparent: true, depthWrite: false, fog: false,
+        uniforms: { map: { value: null } },
+        vertexShader: bgVert,
+        fragmentShader: `
+          uniform sampler2D map; varying vec2 vUv;
+          ${bgUnACES}
+          void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.01) discard; gl_FragColor = vec4(unACES(t.rgb), t.a); }`
+      });
+      const mesh = bgQuad(mat, order);
+      mesh.visible = false;
+      bgLoader.load(`aset/bg-${name}.webp`, tex => {
+        tex.colorSpace = T.SRGBColorSpace;
+        mat.uniforms.map.value = tex;
+        mesh.userData.ratio = tex.image.height / tex.image.width;
+        mesh.visible = true;
+      });
+      return mesh;
+    };
+    // [lapisan, lebar, posisi atas (mengikuti referensi), sisi, ayunan]
+    const bgItems = [
+      [bgLayer("bulan", -19), 0.50, 0.071, "kiri", 0.002],
+      [bgLayer("pulau-atas", -18), 0.286, 0.063, "kanan", 0.006],
+      [bgLayer("kastil", -17), 0.59, 0.153, "kanan", 0.004],
+      [bgLayer("pulau-kiri", -16), 0.437, 0.238, "kiri", 0.007],
+      [bgLayer("pulau-kanan", -15), 0.47, 0.394, "kanan", 0.007]
+    ];
+    const bgGunung = bgLayer("gunung", -14);
+    const updateBackdrop = (t, lookTarget) => {
+      const W = innerWidth, H = Math.max(1, innerHeight);
+      const halfH = BG_D * Math.tan(T.MathUtils.degToRad(camera.fov / 2)), halfW = halfH * camera.aspect;
+      const dx = lookTarget.x - camera.position.x, dz = lookTarget.z - camera.position.z;
+      const pitch = Math.atan2(camera.position.y - lookTarget.y, Math.hypot(dx, dz));
+      const horizon = (1 - Math.tan(pitch) / Math.tan(T.MathUtils.degToRad(camera.fov / 2))) / 2;
+      const hz = T.MathUtils.clamp(horizon, 0.3, 0.6);
+      const place = (m, x, y, w, h) => {
+        m.scale.set(w / W * 2 * halfW, h / H * 2 * halfH, 1);
+        m.position.set(((x + w / 2) / W * 2 - 1) * halfW, (1 - (y + h / 2) / H * 2) * halfH, -BG_D);
+      };
+      place(bgSky, 0, 0, W, H);
+      bgSkyMat.uniforms.uHz.value = hz;
+      bgSkyMat.uniforms.uT.value = t;
+      bgSkyMat.uniforms.uAsp.value = camera.aspect;
+      const unit = Math.min(W, H * 0.75);
+      bgItems.forEach(([m, lebar, atas, sisi, ayun], i) => {
+        const w = unit * lebar, h = w * (m.userData.ratio || 1);
+        place(m, sisi === "kiri" ? 0 : W - w, atas * H * hz / 0.70 + Math.sin(t * 0.7 + i * 1.7) * ayun * H, w, h);
+      });
+      const gw = W * 1.06, gh = Math.min(gw * (bgGunung.userData.ratio || 0.7), H * 0.58);
+      place(bgGunung, -W * 0.03, hz * H - gh * 0.39, gw, gh);
+    };
+
     // LAYER 1: Macro FBM Noise Terrain & Chamfered Flagstone Path
     // ------------------------------------------------------------------
     onProgress?.("Membentuk kontur taman…");
@@ -1729,6 +1831,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
         camera.position.y += Math.sin(t * 0.72) * 0.055;
       }
       camera.lookAt(target);
+      updateBackdrop(t, target);
 
       // Keep sky dome anchored around camera
       skyGroup.position.set(camera.position.x, 0, camera.position.z);

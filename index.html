@@ -359,13 +359,19 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     @media (max-width: 520px) {
+      nav { gap: 1px; padding: 4px; }
+      nav button { font-size: 12px; padding: 7px 9px; }
+      #audioBtn { padding: 7px 8px; }
       .logo-tabs { grid-template-columns: repeat(3, 1fr); }
       .logo-bar .label-logo { width: 100%; text-align: center; margin-right: 0; }
     }
+    .pohon { position: fixed; bottom: 0; z-index: 1; height: min(17vh, 30vw); width: auto; pointer-events: none; }
   </style>
 </head>
 <body>
   <canvas id="dunia" aria-label="Dunia 3D Jember Book Party"></canvas>
+  <img class="pohon" src="aset/bg-pohon-kiri.webp" alt="" style="left:0">
+  <img class="pohon" src="aset/bg-pohon-kanan.webp" alt="" style="right:0">
   <div id="progressBar"></div>
 
   <div id="muat">
