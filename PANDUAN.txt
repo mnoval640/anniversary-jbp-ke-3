@@ -1,0 +1,6 @@
+1. FOTO TIMELINE: taruh di folder foto/ dengan nama 01.jpg sampai 13.jpg (urutan sama dengan timeline). Kompres < 300 KB.
+2. SUPABASE: buat proyek di supabase.com > SQL Editor > tempel isi setup.sql > Run.
+3. CONFIG: isi config.js (Project URL, publishable/anon key, waktu acara).
+4. ONLINE: ekstrak zip, seret folder jbp-web ke app.netlify.com/drop.
+5. TES: isi MULAI dengan waktu lampau, unggah foto dari HP, lalu kembalikan ke waktu acara.
+Hapus foto tak pantas lewat Supabase: Table Editor (momen) dan Storage.

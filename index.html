@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>3 Tahun Jember Book Party</title>
+  <meta name="claude:search" content="Perjalanan 3D tiga tahun Jember Book Party: pintu taman, profil, filosofi logo interaktif, linimasa, dan papan foto yang bisa diisi pengunjung.">
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #150728;
+      --plum: rgba(34, 13, 58, 0.84);
+      --plum-solid: #260d42;
+      --gold: #f7c95c;
+      --gold-soft: rgba(247, 201, 92, 0.35);
+      --lavender: #cdb4ff;
+      --cream: #fff3da;
+      --ink: #2a0f45;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font: 15px/1.5 Nunito, sans-serif;
+      overflow-x: hidden;
+    }
+    #dunia {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    /* Smooth 17-stop scroll journey (no more 6-stop lock at Logo!) */
+    #gulir { height: 1380vh; }
+
+    /* Top Nav + Progress Rail */
+    nav {
+      position: fixed;
+      z-index: 10;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      padding: 5px 6px;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-radius: 999px;
+      background: var(--plum);
+      border: 1px solid rgba(247, 201, 92, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(8, 2, 18, 0.45);
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav button {
+      font: 700 13px Nunito, sans-serif;
+      padding: 7px 13px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(255, 243, 218, 0.85);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    nav button:hover { color: var(--gold); background: rgba(247, 201, 92, 0.12); }
+    nav button.aktif,
+    nav button.aktif:hover,
+    nav button.aktif:focus-visible {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: #ffe39b;
+      box-shadow: 0 0 16px rgba(247, 201, 92, 0.42);
+    }
+    #audioBtn {
+      padding: 7px 10px;
+      font-size: 14px;
+      border-left: 1px solid rgba(247, 201, 92, 0.25);
+      margin-left: 2px;
+      border-radius: 0 999px 999px 0;
+    }
+    #audioBtn.nyala { color: var(--gold); }
+
+    #progressBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 12;
+      background: linear-gradient(90deg, var(--lavender), var(--gold));
+      box-shadow: 0 0 10px rgba(247, 201, 92, 0.65);
+      pointer-events: none;
+    }
+
+    /* Shared Buttons */
+    button, .tombol {
+      font: 700 14px Nunito, sans-serif;
+      padding: 9px 15px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: var(--plum-solid);
+      color: var(--gold);
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover:not(:disabled), .tombol:hover {
+      background: #3a1662;
+      box-shadow: 0 0 14px rgba(247, 201, 92, 0.25);
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emas {
+      background: linear-gradient(135deg, #f9d578, #e4a938);
+      color: var(--ink);
+      border-color: #ffe39b;
+    }
+    .btn-emas:hover:not(:disabled),
+    .btn-emas:focus-visible:not(:disabled) {
+      background: linear-gradient(135deg, #ffe08a, #ebb447);
+      color: var(--ink);
+      box-shadow: 0 0 18px rgba(247, 201, 92, 0.45);
+    }
+
+    /* Landing Scroll Hint */
+    #gateHint {
+      position: fixed;
+      z-index: 8;
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 16px;
+      border-radius: 999px;
+      background: var(--plum);
+      border: 1px solid var(--gold-soft);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 13px;
+      opacity: 1;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      box-shadow: 0 10px 28px rgba(8, 2, 18, 0.5);
+    }
+    #gateHint.sembunyi { opacity: 0; pointer-events: none; transform: translate(-50%, 14px); }
+
+    /* Interactive Logo Philosophy Bar & Reader (SKIP or READ!) */
+    #logoUI {
+      position: fixed;
+      z-index: 9;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 18px);
+      width: min(560px, calc(100vw - 20px));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #logoUI.ada {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    .logo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--plum);
+      border: 1px solid rgba(247, 201, 92, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(6, 1, 16, 0.55);
+    }
+    .logo-bar .label-logo {
+      font-family: Marcellus, serif;
+      color: var(--cream);
+      font-size: 15px;
+      margin-right: 4px;
+    }
+    .logo-card {
+      margin-bottom: 10px;
+      padding: 16px 18px 14px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(38, 15, 65, 0.94), rgba(22, 9, 41, 0.96));
+      border: 1px solid rgba(247, 201, 92, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 46px rgba(5, 1, 14, 0.65);
+      display: none;
+    }
+    #logoUI.buka .logo-card { display: block; animation: naik 0.24s ease; margin-bottom: 0; }
+    #logoUI.buka .logo-bar { display: none; }
+    @keyframes naik {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .logo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .logo-head h2 {
+      font-family: Marcellus, serif;
+      font-size: 20px;
+      color: var(--gold);
+      font-weight: 400;
+    }
+    .logo-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lavender);
+      background: rgba(205, 180, 255, 0.14);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .logo-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .logo-tabs button {
+      padding: 7px 4px;
+      font-size: 12.5px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(247, 201, 92, 0.28);
+      color: var(--cream);
+    }
+    .logo-tabs button.pilih,
+    .logo-tabs button.pilih:hover,
+    .logo-tabs button.pilih:focus-visible {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: #ffe39b;
+    }
+    .logo-desc {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: rgba(255, 243, 218, 0.94);
+      min-height: 62px;
+      margin-bottom: 12px;
+    }
+    .logo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .logo-nav-btns { display: flex; gap: 6px; }
+    .logo-foot button { padding: 7px 12px; font-size: 13px; }
+    .btn-ghost {
+      background: transparent;
+      border-color: rgba(205, 180, 255, 0.45);
+      color: var(--lavender);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(205, 180, 255, 0.12);
+      color: var(--cream);
+    }
+
+    /* Photo Board Upload Panel */
+    #panel {
+      position: fixed;
+      z-index: 9;
+      left: 10px;
+      right: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: 470px;
+      margin: auto;
+      padding: 13px 14px;
+      border-radius: 18px;
+      background: rgba(255, 243, 218, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      text-align: center;
+      display: none;
+      box-shadow: 0 14px 36px rgba(6, 1, 16, 0.52);
+      border: 1px solid rgba(201, 154, 69, 0.7);
+    }
+    #panel.ada { display: block; animation: naik 0.24s ease; }
+    #panel label[for="nama"] { font-weight: 800; font-size: 13px; letter-spacing: 0.02em; }
+    #nama {
+      width: 100%;
+      padding: 9px 12px;
+      font: inherit;
+      margin: 4px 0;
+      border: 1px solid rgba(42, 15, 69, 0.28);
+      border-radius: 10px;
+      background: #fffaf0;
+      color: var(--ink);
+    }
+    .pilih { display: flex; gap: 16px; justify-content: center; margin: 7px 0 9px; font-weight: 700; font-size: 13.5px; }
+    .panel-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .panel-btns button { color: #ffe28a; background: #2d104e; border-color: #d8a93e; }
+    .panel-btns button:hover:not(:disabled) { background: #431872; color: #fff1bf; }
+    #status { margin-top: 7px; font-size: 12.5px; min-height: 18px; color: #562c7e; font-weight: 600; }
+
+    /* Twibbon Modal (single valid dialog!) */
+    dialog {
+      margin: auto;
+      max-width: 420px;
+      width: 92%;
+      max-height: 94vh;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      background: var(--plum-solid);
+      color: var(--cream);
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    dialog::backdrop { background: rgba(10, 3, 22, 0.75); backdrop-filter: blur(4px); }
+    #pratinjau { width: 100%; border-radius: 12px; touch-action: none; cursor: grab; }
+    #pratinjau:active { cursor: grabbing; }
+    .dlg-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Loading Overlay */
+    #muat {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 12px;
+      z-index: 20;
+      background: radial-gradient(circle at 50% 42%, #311258 0%, #140624 72%);
+      text-align: center;
+      padding: 20px;
+      transition: opacity 0.45s ease;
+    }
+    #muat.hilang { opacity: 0; pointer-events: none; }
+    #muat strong { font-family: Marcellus, serif; font-size: 24px; color: var(--gold); font-weight: 400; }
+    #muat span { font-size: 14px; color: var(--lavender); }
+    .spinner {
+      width: 34px; height: 34px;
+      margin: 0 auto;
+      border: 3px solid rgba(247, 201, 92, 0.25);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 520px) {
+      .logo-tabs { grid-template-columns: repeat(3, 1fr); }
+      .logo-bar .label-logo { width: 100%; text-align: center; margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dunia" aria-label="Dunia 3D Jember Book Party"></canvas>
+  <div id="progressBar"></div>
+
+  <div id="muat">
+    <div class="spinner"></div>
+    <strong>3 Tahun Jember Book Party</strong>
+    <span id="muatTeks">Membuka taman…</span>
+  </div>
+
+  <nav aria-label="Navigasi taman">
+    <div id="navLinks" style="display:flex;gap:4px;align-items:center"></div>
+    <button id="audioBtn" type="button" title="Suara latar taman" aria-label="Nyalakan suara latar taman">🔇</button>
+  </nav>
+
+  <div id="gulir"></div>
+
+  <!-- Gate scroll hint -->
+  <div id="gateHint">
+    <span>Gulir untuk membuka pintu</span>
+    <button id="btnMasuk" class="btn-emas" type="button" style="padding:6px 12px;font-size:12.5px">Masuk</button>
+  </div>
+
+  <!-- Interactive Logo Philosophy Control (Skip or Read!) -->
+  <section id="logoUI" aria-label="Filosofi logo Jember Book Party">
+    <div class="logo-card" role="region" aria-live="polite">
+      <div class="logo-head">
+        <h2 id="logoTitle">J untuk Jember</h2>
+        <span class="logo-count" id="logoCount">1 / 6</span>
+      </div>
+      <div class="logo-tabs" id="logoTabs" role="tablist" aria-label="Bagian logo"></div>
+      <p class="logo-desc" id="logoDesc"></p>
+      <div class="logo-foot">
+        <div class="logo-nav-btns">
+          <button id="logoPrev" class="btn-ghost" type="button">← Sebelumnya</button>
+          <button id="logoNext" class="btn-emas" type="button">Selanjutnya →</button>
+        </div>
+        <div class="logo-nav-btns">
+          <button id="logoClose" class="btn-ghost" type="button">Tutup</button>
+          <button id="logoSkipCard" type="button">Lewati ke Jejak →</button>
+        </div>
+      </div>
+    </div>
+    <div class="logo-bar">
+      <span class="label-logo">Filosofi Logo</span>
+      <button id="btnBacaLogo" class="btn-emas" type="button">Baca Filosofi (6)</button>
+      <button id="btnSkipLogo" class="btn-ghost" type="button">Lewati → Jejak</button>
+    </div>
+  </section>
+
+  <!-- Photo Upload Panel (Papan Momen Kita) -->
+  <div id="panel">
+    <label for="nama">Username</label>
+    <input type="text" id="nama" maxlength="30" autocomplete="username" placeholder="contoh: rina.baca">
+    <div class="pilih" role="radiogroup" aria-label="Jenis unggahan">
+      <label><input type="radio" name="jenis" value="biasa" checked> Foto biasa</label>
+      <label><input type="radio" name="jenis" value="tw"> Pakai twibbon</label>
+    </div>
+    <div class="panel-btns">
+      <button class="tombol" id="btnKamera" disabled type="button">Ambil foto</button>
+      <button class="tombol" id="btnGaleri" disabled type="button">Pilih dari galeri</button>
+    </div>
+    <input type="file" id="kamera" accept="image/*" capture="environment" hidden>
+    <input type="file" id="berkas" accept="image/*" hidden>
+    <p id="status" role="status"></p>
+  </div>
+
+  <!-- Single valid Twibbon Dialog -->
+  <dialog id="dT">
+    <div class="isi">
+      <canvas id="pratinjau" width="1080" height="1080"></canvas>
+      <p style="margin:8px 0 4px;font-size:13px">Geser foto dengan jari/mouse, atur besarnya di bawah.</p>
+      <input type="range" id="zum" min="1" max="3" step=".01" aria-label="Perbesar foto" style="width:100%">
+      <div class="dlg-actions">
+        <button class="tombol btn-emas" id="kirimT" type="button">Unggah</button>
+        <a class="tombol" id="simpanT" download="twibbon-jbp3.jpg">Simpan ke HP</a>
+        <button class="tombol btn-ghost" id="batalT" type="button">Batal</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script>
+    const JEJAK = [
+      ["01", "Januari 2024", "JBP diinisiasi", "Langkah pertama sebagai bagian dari Indonesia Book Party."],
+      ["02", "17 Maret 2024", "Parade Puisi Jelek", "Merayakan puisi tanpa takut salah di Taman Kebangsaan UNEJ."],
+      ["03", "20 Oktober 2024", "GEMA: Gelanggang Seni Amerta", "Pentas seni Bulan Bahasa di Omah Kulo’s."],
+      ["04", "28 Januari 2025", "Njoto.id lahir", "Media di bawah naungan JBP."],
+      ["05", "30 Agustus 2025", "Menjemput Senja", "Sekitar 30 bookmates di Pantai Payangan."],
+      ["06", "25–26 Oktober 2025", "LITERAYA 2025", "Kolaborasi bersama 18 komunitas di Galeri Ketuts."],
+      ["07", "22 November 2025", "Literacy Tour", "Hadir sebagai peserta komunitas di Nara Garden."],
+      ["08", "23 November 2025", "Silent Reading", "Membaca dalam tenang di Perpustakaan Unmuh Jember."],
+      ["09", "14 Desember 2025", "Pelatihan Bahasa Isyarat", "Bersama Sealnet PI25 Unmuh Jember dan BISINDO Jember, diikuti 50 peserta."],
+      ["10", "Ramadan 2026", "5 AM Habit Spesial Ramadhan", "Program 20 hari lewat Google Meet."],
+      ["11", "Sekitar Maret 2026", "Kolaborasi dengan JPRMI Jember", "Bertemu ilmu dan saudara lewat buku."],
+      ["12", "Sekitar Oktober 2026", "Beyond the Pages: Virtual Fiction Escape", "Kolaborasi MenulisID x JBP."],
+      ["13", "Kolaborasi lainnya", "Mendongeng di Desa Wonosuko", "Bersama KKN UMD UNEJ dan komunitas literasi lain, disertai donasi buku."]
+    ];
+    const F = [
+      ["J untuk Jember", "Lengkung serupa bulan sabit: komunitas literasi Jember yang memancarkan energi inspiratif yang lemah lembut."],
+      ["B untuk Book", "Garis lengkung ganda bak lembaran buku terbuka: buku adalah gerbang menuju dunia tanpa batas."],
+      ["P untuk Party", "Tangkai tegak bagai tongkat sihir: perayaan literasi yang kokoh, menyatukan pembaca dalam satu ruang perjumpaan yang hangat."],
+      ["Angka 3", "Menyatu di dalam lengkungan B. Dalam tradisi sihir abad pertengahan, tiga melambangkan harmoni dan kekuatan penuh, juga tiga pilar JBP: buku, pembaca, komunitas."],
+      ["Kuning emas", "Tinta emas pada manuskrip kuno dan pendar lentera: literasi sebagai cahaya pengetahuan yang hangat dan berharga."],
+      ["Ungu lavender", "Warna khas dunia sihir abad pertengahan, memberi kesan sihir yang memicu imajinasi siapa saja."]
+    ];
+    const $ = id => document.getElementById(id), q = s => document.querySelector(s);
+    const { SUPABASE_URL: URL_, SUPABASE_KEY: KEY, MULAI } = CONFIG;
+    const siap = URL_ && KEY, mulai = Date.parse(MULAI);
+    const head = { apikey: KEY, Authorization: "Bearer " + KEY };
+    const setStatus = t => $("status").textContent = t;
+    let sibuk = false;
+    try { $("nama").value = localStorage.getItem("jbp-nama") || ""; } catch {}
+
+    function cekBuka() {
+      const buka = !siap || !mulai || Date.now() >= mulai;
+      $("btnKamera").disabled = $("btnGaleri").disabled = !buka || sibuk;
+      if (!siap) { if (!$("status").textContent) setStatus("Mode coba: foto hanya tersimpan di perangkat ini."); }
+      else if (!buka && !sibuk) setStatus(mulai ? "Unggah foto dibuka " + new Date(mulai).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "Unggah foto dibuka saat acara dimulai.");
+      else if (!sibuk && $("status").textContent.startsWith("Unggah foto dibuka")) setStatus("Acara sudah mulai. Bagikan momenmu!");
+    }
+
+    let lokal = [];
+    try { lokal = JSON.parse(localStorage.getItem("jbp-foto")) || []; } catch {}
+    function tampil(d) { window.DAFTAR = d; dispatchEvent(new Event("daftar")); }
+    async function muat() {
+      if (!siap) return tampil(lokal);
+      try {
+        const r = await fetch(`${URL_}/rest/v1/momen?select=username,file&order=created_at.desc&limit=60`, { headers: head });
+        if (!r.ok) throw 0;
+        tampil((await r.json()).map(m => ({ username: m.username, src: `${URL_}/storage/v1/object/public/momen/${encodeURIComponent(m.file)}` })));
+      } catch { setStatus("Galeri gagal dimuat. Cek koneksimu."); }
+    }
+
+    async function kecilkan(file, maks = 1600) {
+      const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const k = Math.min(1, maks / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      if (!siap) return c.toDataURL("image/jpeg", 0.75);
+      return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), "image/jpeg", 0.82));
+    }
+
+    async function kirim(input) {
+      const file = input.files[0]; input.value = "";
+      const username = $("nama").value.trim().replace(/^@/, "");
+      if (!file) return;
+      sibuk = true; cekBuka(); setStatus("Mengunggah foto…");
+      if (!siap) {
+        try {
+          lokal.unshift({ username, src: await kecilkan(file, 900) }); tampil(lokal);
+          try { localStorage.setItem("jbp-foto", JSON.stringify(lokal)); setStatus("Foto tampil di galeri perangkat ini."); }
+          catch { setStatus("Foto tampil, tetapi hilang kalau halaman ditutup."); }
+        } catch { setStatus("Foto tidak bisa dibaca. Coba JPG atau PNG."); }
+        sibuk = false; return cekBuka();
+      }
+      try {
+        const nama = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        let r = await fetch(`${URL_}/storage/v1/object/momen/${nama}`, { method: "POST", headers: { ...head, "Content-Type": "image/jpeg" }, body: await kecilkan(file) });
+        if (!r.ok) throw 0;
+        r = await fetch(`${URL_}/rest/v1/momen`, { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ username, file: nama }) });
+        if (!r.ok) throw 0;
+        setStatus("Foto terunggah. Terima kasih!"); await muat();
+      } catch { setStatus("Foto gagal diunggah. Coba lagi."); }
+      sibuk = false; cekBuka();
+    }
+
+    for (const [btn, inp] of [["btnKamera", "kamera"], ["btnGaleri", "berkas"]]) {
+      $(btn).onclick = () => {
+        const n = $("nama").value.trim().replace(/^@/, "");
+        if (n.length < 2) { setStatus("Isi username dulu, minimal 2 huruf."); return $("nama").focus(); }
+        try { localStorage.setItem("jbp-nama", n); } catch {}
+        $(inp).click();
+      };
+      $(inp).onchange = e => kirim(e.target);
+    }
+    cekBuka(); muat();
+    setInterval(cekBuka, 15000); setInterval(() => document.hidden || muat(), 30000);
+
+    // Twibbon editor
+    (() => {
+      const T = q("#dT"), c = q("#pratinjau"), g = c.getContext("2d"), z = q("#zum"), bingkai = new Image();
+      bingkai.src = "aset/twibbon.webp";
+      let foto, x = 0, y = 0, lalu;
+      function lukis() {
+        const s = Math.max(1080 / foto.width, 1080 / foto.height) * z.value;
+        const w = foto.width * s, h = foto.height * s, mx = (w - 1080) / 2, my = (h - 1080) / 2;
+        x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+        g.drawImage(foto, -mx + x, -my + y, w, h); g.drawImage(bingkai, 0, 0, 1080, 1080);
+      }
+      const hasil = () => { q("#simpanT").href = c.toDataURL("image/jpeg", 0.9); };
+      for (const id of ["kamera", "berkas"]) {
+        const inp = q("#" + id), biasa = inp.onchange;
+        inp.onchange = async e => {
+          if (q("[name=jenis]:checked").value !== "tw") return biasa(e);
+          const f = inp.files[0]; inp.value = ""; if (!f) return;
+          try { foto = await createImageBitmap(f, { imageOrientation: "from-image" }); await bingkai.decode(); }
+          catch { return setStatus("Foto tidak bisa dibaca. Coba JPG atau PNG."); }
+          x = y = 0; z.value = 1; T.showModal(); lukis(); hasil();
+        };
+      }
+      z.oninput = lukis; z.onchange = hasil;
+      c.onpointerdown = e => { lalu = e; c.setPointerCapture(e.pointerId); };
+      c.onpointermove = e => { if (!lalu) return; const k = 1080 / c.clientWidth; x += (e.clientX - lalu.clientX) * k; y += (e.clientY - lalu.clientY) * k; lalu = e; lukis(); };
+      c.onpointerup = c.onpointercancel = () => { lalu = null; hasil(); };
+      q("#kirimT").onclick = () => c.toBlob(b => { T.close(); kirim({ files: [b], value: "" }); }, "image/jpeg", 0.9);
+      q("#batalT").onclick = () => T.close();
+    })();
+  </script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import { initJBP3D } from "./scene3d.js";
+
+    const shortLabels = ["J", "B", "P", "3", "Emas", "Ungu"];
+    let logoOpen = false;
+    let logoIdx = 0;
+    let apiRef = null;
+
+    const logoUI = $("logoUI");
+    const logoTabs = $("logoTabs");
+    const navLinks = $("navLinks");
+    const navButtons = {};
+
+    // Build chapter tabs
+    shortLabels.forEach((lbl, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.role = "tab";
+      b.textContent = lbl;
+      b.onclick = () => selectChapter(idx);
+      logoTabs.append(b);
+    });
+
+    function selectChapter(idx) {
+      logoIdx = (idx + F.length) % F.length;
+      $("logoTitle").textContent = F[logoIdx][0];
+      $("logoDesc").textContent = F[logoIdx][1];
+      $("logoCount").textContent = `${logoIdx + 1} / ${F.length}`;
+      [...logoTabs.children].forEach((b, i) => {
+        b.classList.toggle("pilih", i === logoIdx);
+        b.setAttribute("aria-selected", String(i === logoIdx));
+      });
+      $("logoPrev").disabled = logoIdx === 0;
+      $("logoNext").textContent = logoIdx === F.length - 1 ? "Lanjut ke Jejak →" : "Selanjutnya →";
+      apiRef?.setLogoChapter(logoIdx);
+    }
+
+    function setLogoOpen(open) {
+      logoOpen = open;
+      logoUI.classList.toggle("buka", open);
+      $("btnBacaLogo").textContent = open ? "Tutup Penjelasan" : "Baca Filosofi (6)";
+      if (open) selectChapter(logoIdx);
+      else apiRef?.setLogoChapter("all");
+    }
+
+    $("btnBacaLogo").onclick = () => setLogoOpen(!logoOpen);
+    $("logoClose").onclick = () => setLogoOpen(false);
+    $("logoPrev").onclick = () => selectChapter(Math.max(0, logoIdx - 1));
+    $("logoNext").onclick = () => {
+      if (logoIdx === F.length - 1) { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); }
+      else selectChapter(logoIdx + 1);
+    };
+    const skipToJejak = () => { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); };
+    $("btnSkipLogo").onclick = skipToJejak;
+    $("logoSkipCard").onclick = skipToJejak;
+    $("btnMasuk").onclick = () => apiRef?.goToLabel("Profil");
+
+    $("audioBtn").onclick = () => {
+      if (!apiRef) return;
+      const on = apiRef.toggleAudio();
+      $("audioBtn").textContent = on ? "🔊" : "🔇";
+      $("audioBtn").classList.toggle("nyala", on);
+      $("audioBtn").setAttribute("aria-label", on ? "Matikan suara latar taman" : "Nyalakan suara latar taman");
+    };
+
+    initJBP3D({
+      canvas: $("dunia"),
+      jejak: JEJAK,
+      filosofi: F,
+      onProgress: txt => { $("muatTeks").textContent = txt; },
+      onReady: api => {
+        apiRef = api;
+        // Build top navigation with active indicator
+        for (const label of ["Pintu", "Profil", "Logo", "Jejak", "Papan"]) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.onclick = () => { if (label !== "Logo") setLogoOpen(false); api.goToLabel(label); };
+          navLinks.append(b);
+          navButtons[label] = b;
+        }
+        // Fade out loading screen
+        $("muat").classList.add("hilang");
+        setTimeout(() => $("muat").remove(), 500);
+      },
+      onError: e => {
+        $("muatTeks").textContent = "3D gagal dimuat: " + e.message;
+        const sp = q(".spinner"); if (sp) sp.remove();
+      }
+    });
+
+    addEventListener("jbp-scroll", ({ detail }) => {
+      $("progressBar").style.width = `${detail.progress * 100}%`;
+      Object.entries(navButtons).forEach(([l, b]) => b.classList.toggle("aktif", l === detail.section));
+      $("gateHint").classList.toggle("sembunyi", !detail.nearGate);
+      logoUI.classList.toggle("ada", detail.nearLogo);
+      if (!detail.nearLogo && logoOpen) setLogoOpen(false);
+      $("panel").classList.toggle("ada", detail.nearBoard);
+    });
+  </script>
+</body>
+</html>
