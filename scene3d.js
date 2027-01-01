@@ -1120,7 +1120,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       return g;
     };
     const stops = [];
-    const addStop = (p, t, l) => stops.push({ p: new T.Vector3(...p), t: new T.Vector3(...t), l });
+    const addStop = (p, t, l, mp = p, mt = t) => stops.push({ p: new T.Vector3(...p), t: new T.Vector3(...t), mp: new T.Vector3(...mp), mt: new T.Vector3(...mt), l });
     const godRays = [];
     const runes = [];
 
@@ -1374,7 +1374,9 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
 
       // High-DPI narrative plaque below frame
       makePlaque([[tgl, 34], [judul, 52], [cerita, 31]], 3.16, 1.46, 0, 1.44, 0.08, g, { backFrame: true });
-      addStop([side * 0.25, 3.05, z + 7.4], [side * 1.42, 2.65, z], "Jejak");
+      // Layar tegak (HP): kamera tepat di depan papan, lebih dekat dari jarak antar papan
+      addStop([side * 0.25, 3.05, z + 7.4], [side * 1.42, 2.65, z], "Jejak",
+        [side * 0.24, 3.0, z + 5.41], [side * 1.68, 2.85, z]);
     });
 
     // -------- 5. PAPAN FOTO (Memory Courtyard Board) --------
@@ -1669,6 +1671,10 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       composer.setSize(w, h);
       bloomPass.resolution.set(w, h);
       camera.aspect = w / Math.max(1, h);
+      // Layar tegak: lebarkan sudut pandang, jangan mundurkan kamera (agar tidak tertutup papan lain)
+      camera.fov = camera.aspect < 0.84
+        ? Math.min(82, T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(23)) * 0.84 / camera.aspect)))
+        : 46;
       camera.updateProjectionMatrix();
       ffMat.uniforms.uPR.value = renderer.getPixelRatio();
     };
@@ -1687,7 +1693,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     };
 
     let u = 0, mx = 0, lastSection = "";
-    addEventListener("pointermove", e => { mx = e.clientX / innerWidth - 0.5; }, { passive: true });
+    addEventListener("pointermove", e => { if (e.pointerType === "mouse") mx = e.clientX / innerWidth - 0.5; }, { passive: true });
     const pos = new T.Vector3(), target = new T.Vector3();
 
     const api = {
@@ -1713,11 +1719,11 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       let f = Math.max(0, Math.min(1, (u - i - 0.12) / 0.76));
       f = f * f * (3 - 2 * f);
 
-      pos.lerpVectors(stops[i].p, stops[i + 1].p, f);
-      target.lerpVectors(stops[i].t, stops[i + 1].t, f);
+      const tegak = camera.aspect < 0.84;
+      pos.lerpVectors(stops[i][tegak ? "mp" : "p"], stops[i + 1][tegak ? "mp" : "p"], f);
+      target.lerpVectors(stops[i][tegak ? "mt" : "t"], stops[i + 1][tegak ? "mt" : "t"], f);
 
-      const zoomOut = Math.max(1, 0.84 / camera.aspect);
-      camera.position.copy(pos).sub(target).multiplyScalar(zoomOut).add(target);
+      camera.position.copy(pos);
       if (!tenang) {
         camera.position.x += mx * 0.65 + Math.sin(t * 0.45) * 0.07;
         camera.position.y += Math.sin(t * 0.72) * 0.055;
@@ -1729,8 +1735,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       skyMat.uniforms.uTime.value = t;
       skyMat.uniforms.uMoodShift.value += (moodTarget - skyMat.uniforms.uMoodShift.value) * 0.06;
 
-      // Adapt fog gracefully with mobile zoom-out
-      scene.fog.density = 0.0155 / Math.pow(zoomOut, 0.55);
+      scene.fog.density = 0.0155;
 
       // Smooth station visibility (keep wider rear margin so gate never pops out abruptly!)
       for (const g of stations) {
