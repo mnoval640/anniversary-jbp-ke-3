@@ -1,4 +1,5 @@
 import * as T from "three";
+import { buatPerpustakaan } from "./buku.js?v=4";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -13,7 +14,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
  * 2. Component-Based Hero Models  8. Twilight PMREM Environment & Lighting Rig
  * 3. GPU Instancing & Scatter     9. Secondary Motion (Bokeh Fireflies, Petals, Books)
  * 4. Procedural PBR Texture Sets  10. ACES Tone Mapping, Bloom & Color Grading
- * 5. Soft Shadows & Contact AO    +1. Optional Web Audio Ambience & Chimes
+ * 5. Soft Shadows & Contact AO    +1. Papan pesan & Perpustakaan Terbang (buku bisa diklik)
  */
 export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, onError }) {
   try {
@@ -1294,7 +1295,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       return g;
     });
 
-    makePlaque([["Diantara Mantra dan Lembaran Kisah", 62], ["Gulir untuk membuka pintu", 34]], 4.4, 1.34, 0, 6.65, 0.24, P, { backFrame: true });
+    makePlaque([["Diantara Mantra dan Lembaran Kisah", 62], ["Ketuk Masuk atau gulir untuk membuka pintu", 34]], 4.4, 1.34, 0, 6.65, 0.24, P, { backFrame: true });
     // Threshold magic rune + diagonal god ray pouring through gate
     const gateRune = makeRuneRing(2.45, "#f7c95c");
     gateRune.position.set(0, 0.05, 1.45);
@@ -1513,13 +1514,76 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     addMesh(new T.TubeGeometry(new T.CatmullRomCurve3(fairyPoints), 28, 0.015, 6, false), matIron, 0, 0, 0, P2, { cast: false });
     makePlaque([["Papan Momen Kita", 62]], 3.9, 0.78, 0, 7.12, 0.05, P2, { backFrame: true });
 
+    // Benda per-peserta dibuang bersih setiap daftar berubah (hemat memori HP)
+    const bersihkan = group => {
+      group.traverse(o => {
+        if (!o.isMesh) return;
+        o.geometry.dispose();
+        if (o.userData.sekali) {
+          o.material.userData.buang = true;
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
+      });
+      group.clear();
+    };
+    const sekali = m => { m.userData.sekali = true; return m; };
+    const ringkas = (txt, n) => {
+      const a = [...String(txt || "").replace(/\s+/g, " ").trim()];
+      return a.length > n ? a.slice(0, n - 1).join("").trimEnd() + "…" : a.join("");
+    };
+    // Foto diperkecil dulu sebelum jadi tekstur, supaya ringan walau pesertanya banyak
+    const fotoKecil = (url, w, h, x, y, z, parent) => {
+      const mat = new T.MeshStandardMaterial({ color: "#d9c6ee", roughness: 0.72 });
+      const pl = sekali(addMesh(new T.PlaneGeometry(w, h), mat, x, y, z, parent, { cast: false }));
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (mat.userData.buang) return;
+        const tex = makeCanvasTex(320, Math.round(320 * h / w), (g, W, H) => {
+          const k = Math.max(W / img.width, H / img.height);
+          g.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+        });
+        mat.map = mat.emissiveMap = tex;
+        mat.emissive = new T.Color("#fff0d4");
+        mat.emissiveIntensity = 0.34;
+        mat.color.set("#ffffff");
+        mat.needsUpdate = true;
+      };
+      img.src = url;
+      return pl;
+    };
+
+    // Label teks besar & jelas untuk kartu dan buku
+    const label = (txt, w, h, x, y, z, parent, { px = 44, bg = "#fff6df", fg = "#2a0f45" } = {}) => {
+      const tex = makeCanvasTex(Math.round(w * 360), Math.round(h * 360), (g, W, H) => {
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+        let ukuran = px, baris;
+        const susun = () => {
+          g.font = `800 ${ukuran}px Nunito, sans-serif`;
+          baris = [""];
+          for (const kata of String(txt).split(" ")) {
+            const coba = baris.at(-1) ? baris.at(-1) + " " + kata : kata;
+            if (baris.at(-1) && g.measureText(coba).width > W - 20) baris.push(kata);
+            else baris[baris.length - 1] = coba;
+          }
+          return baris.length * ukuran * 1.2 <= H - 10 && baris.every(b => g.measureText(b).width <= W - 20);
+        };
+        while (!susun() && ukuran > 20) ukuran -= 2;
+        baris.forEach((b, i) => g.fillText(b, W / 2, H / 2 + (i - (baris.length - 1) / 2) * ukuran * 1.2, W - 20));
+      });
+      const mat = new T.MeshStandardMaterial({ map: tex, emissive: new T.Color("#fff0d0"), emissiveMap: tex, emissiveIntensity: 0.28, roughness: 0.88 });
+      return sekali(addMesh(new T.PlaneGeometry(w, h), mat, x, y, z, parent, { cast: false }));
+    };
+
     const pinGroup = new T.Group();
     P2.add(pinGroup);
     const renderBoard = () => {
-      pinGroup.clear();
+      bersihkan(pinGroup);
       const d = (window.DAFTAR || []).slice(0, 20);
       if (!d.length) {
-        makePlaque([["Belum ada foto", 52], ["Unggah fotomu, nanti tertempel di sini.", 34]], 3.55, 1.48, 0, 3.65, 0.02, pinGroup);
+        sekali(makePlaque([["Belum ada momen", 52], ["Unggah foto atau tulis pesanmu, nanti tertempel di sini.", 34]], 3.55, 1.48, 0, 3.65, 0.02, pinGroup));
         return;
       }
       d.forEach((m, i) => {
@@ -1528,15 +1592,60 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
         g.rotation.z = Math.sin(i * 7.3) * 0.09;
         pinGroup.add(g);
         addBox(1.18, 1.18, 0.03, matPaper, 0, 0, 0, g, 0.012);
-        loadImage(m.src, 1.06, 0.86, 0, 0.09, 0.024, g, null, { lit: true, emissiveMix: 0.35 });
-        makePlaque([["@" + m.username, 30]], 1.06, 0.22, 0, -0.45, 0.024, g, { bg: "#f8ebd0", border: "#f8ebd0", emissiveStrength: 0.3 });
-        addMesh(new T.SphereGeometry(0.068, 12, 10), new T.MeshStandardMaterial({ color: ["#d9485f", "#f7c95c", "#3f9a6a"][i % 3], roughness: 0.25, metalness: 0.35 }), 0, 0.55, 0.07, g);
+        if (m.src) fotoKecil(m.src, 1.06, 0.86, 0, 0.09, 0.024, g);
+        else label(ringkas(m.pesan, 60), 1.06, 0.86, 0, 0.09, 0.024, g, { px: 52 });
+        label("@" + ringkas(m.username, 16), 1.06, 0.22, 0, -0.46, 0.024, g, { px: 52, bg: "#f8ebd0" });
+        sekali(addMesh(new T.SphereGeometry(0.068, 12, 10), new T.MeshStandardMaterial({ color: ["#d9485f", "#f7c95c", "#3f9a6a"][i % 3], roughness: 0.25, metalness: 0.35 }), 0, 0.55, 0.07, g));
       });
     };
     addEventListener("daftar", renderBoard);
     renderBoard();
     const papanStopIndex = stops.length;
     addStop([0, 4.05, papanZ + 12.2], [0, 3.55, papanZ], "Papan");
+    // Kamera naik melewati atas papan, menuju perpustakaan di baliknya
+    addStop([0, 10.2, papanZ + 1], [0, 5.2, -161], "Papan");
+
+    // -------- 6. PERPUSTAKAAN TERBANG (di balik papan) --------
+    const Q = makeGroup(-160);
+    const judulRak = makePlaque([["Perpustakaan Terbang", 56], ["Ketuk buku yang terbang untuk membacanya", 32]], 4.6, 1.1, 0, 8.3, -0.5, Q, { backFrame: false });
+    const bukuRune = makeRuneRing(3.4, "#c79af0");
+    bukuRune.position.set(0, 0.07, 0);
+    Q.add(bukuRune); runes.push(bukuRune);
+    const sampul = ["#7b3fb0", "#b5475f", "#2f7d68", "#c28a2c", "#3f5bb5"]
+      .map(c => new T.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.25, emissive: c, emissiveIntensity: 0.22 }));
+    const matKena = new T.MeshBasicMaterial({ visible: false });
+    // Buku peserta (mengepak, bisa diketuk) digambar sebagai lapisan di depan taman
+    const perpus = buatPerpustakaan(renderer, {
+      tenang,
+      onStatus: s => dispatchEvent(new CustomEvent("status-buku", { detail: s }))
+    });
+    const muatBuku = () => perpus.isi(window.DAFTAR || []);
+    addEventListener("daftar", muatBuku);
+    muatBuku();
+    addEventListener("ambil-acak", () => perpus.acak());
+    addEventListener("lepas-buku", () => perpus.lepas());
+    addEventListener("ulang-buku", () => perpus.ulang());
+    addEventListener("keydown", e => { if (e.key === "Escape") perpus.lepas(); });
+
+    // Buku-buku kecil yang mengintip dari balik papan
+    const bukuIntip = Array.from({ length: 9 }, (_, i) => {
+      const g = new T.Group();
+      const sayap = [1, -1].map(side => {
+        const a = new T.Group();
+        addBox(0.56, 0.04, 0.72, sampul[i % sampul.length], side * 0.28, 0, 0, a, 0.015);
+        addBox(0.5, 0.055, 0.64, matPaper, side * 0.26, 0.045, 0, a, 0.015);
+        g.add(a);
+        return a;
+      });
+      addMesh(new T.SphereGeometry(0.08, 8, 8), matLampCore, 0, 0.04, 0, g, { cast: false });
+      const kena = addMesh(new T.SphereGeometry(0.75, 8, 8), matKena, 0, 0, 0, g, { cast: false, receive: false });
+      g.position.z = papanZ;
+      stations.push(g);
+      scene.add(g);
+      return { g, sayap, kena, x: (i - 4) * 1.15, y: 8.9 + (i % 3) * 0.55, z: papanZ - 3 - (i % 4) * 0.9 };
+    });
+    const bukuStopIndex = stops.length;
+    addStop([0, 5.2, -149], [0, 5.2, -160], "Buku");
 
     // ------------------------------------------------------------------
     // LAYER 9: Secondary Motion — Bokeh Fireflies, Blossom Petals, Flying Books
@@ -1665,67 +1774,12 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     composer.addPass(colorGradePass);
 
     // ------------------------------------------------------------------
-    // LAYER +1: Optional Web Audio Ambience & Crystalline Station Chimes
-    // ------------------------------------------------------------------
-    let audioCtx = null, masterGain = null, audioOn = false;
-    const playChime = (freq = 523.25) => {
-      if (!audioOn || !audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.005, now + 0.6);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.045, now + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
-      osc.connect(g).connect(masterGain);
-      osc.start(now); osc.stop(now + 1.2);
-    };
-    const toggleAudio = () => {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return false;
-        audioCtx = new AC();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.0;
-        masterGain.connect(audioCtx.destination);
-        // Gentle twilight breeze noise bed
-        const bufLen = audioCtx.sampleRate * 2;
-        const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf; src.loop = true;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = "lowpass"; filter.frequency.value = 340;
-        const bg = audioCtx.createGain(); bg.gain.value = 0.14;
-        src.connect(filter).connect(bg).connect(masterGain);
-        src.start();
-        // Warm distant fifth pad
-        [146.83, 220.0].forEach(f => {
-          const o = audioCtx.createOscillator();
-          const og = audioCtx.createGain();
-          o.type = "sine"; o.frequency.value = f; og.gain.value = 0.018;
-          o.connect(og).connect(masterGain); o.start();
-        });
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      audioOn = !audioOn;
-      masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      masterGain.gain.linearRampToValueAtTime(audioOn ? 0.85 : 0.0, audioCtx.currentTime + 0.35);
-      if (audioOn) playChime(587.33);
-      return audioOn;
-    };
-
-    // ------------------------------------------------------------------
     // Interactive Logo Chapter Sync (called by UI: "all" or 0..5)
     // ------------------------------------------------------------------
     let activeLogoMode = "all"; // "all" | 0 | 1 | 2 | 3 | 4 (emas) | 5 (ungu)
     let moodTarget = 0;
     const setLogoChapter = (mode) => {
       activeLogoMode = mode;
-      playChime(mode === "all" ? 523.25 : [523.25, 587.33, 659.25, 783.99, 880.0, 987.77][mode] || 523.25);
       kepingEntries.forEach((e, idx) => {
         if (mode === "all" || mode === 4 || mode === 5) {
           e.targetZ = 0;
@@ -1778,7 +1832,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
         ? Math.min(82, T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(23)) * 0.84 / camera.aspect)))
         : 46;
       camera.updateProjectionMatrix();
-      ffMat.uniforms.uPR.value = renderer.getPixelRatio();
+      ffMat.uniforms.uPR.value = Math.min(devicePixelRatio || 1, maxPR);
     };
     resize();
     addEventListener("resize", resize);
@@ -1806,12 +1860,34 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       goToStop,
       goToLabel,
       setLogoChapter,
-      toggleAudio,
-      isAudioOn: () => audioOn
+      bukuStopIndex
     };
+
+    // Klik / ketuk buku
+    const sinar = new T.Raycaster(), titik = new T.Vector2();
+    const diRak = () => Math.abs(u - bukuStopIndex) < 0.5;
+    const diPapan = e => {
+      if (Math.abs(u - papanStopIndex) >= 0.6) return false;
+      titik.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      scene.updateMatrixWorld();
+      sinar.setFromCamera(titik, camera);
+      return sinar.intersectObjects(bukuIntip.map(b => b.kena), false).length > 0;
+    };
+    canvas.addEventListener("click", e => {
+      if (diRak()) perpus.ketuk(e.clientX, e.clientY);
+      else if (diPapan(e)) goToStop(bukuStopIndex);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      canvas.style.cursor = (diRak() ? perpus.diAtasBuku(e.clientX, e.clientY) : diPapan(e)) ? "pointer" : "";
+    });
 
     onReady?.(api);
 
+    // layar akhir lebih tajam supaya tulisan di halaman buku mudah dibaca
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    resize();
+    let lalu = 0;
     renderer.setAnimationLoop(ms => {
       const t = tenang ? 0 : ms / 1000;
       const desired = (scrollY / maxScroll()) * stopCount;
@@ -1919,10 +1995,18 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
         b.wings[1].rotation.z = -flap;
       });
 
+      // Buku kecil di balik papan
+      bukuIntip.forEach((b, j) => {
+        b.g.position.set(b.x + Math.sin(t * 0.5 + j) * 0.5, b.y + Math.sin(t * 1.1 + j) * 0.25, b.z);
+        b.g.rotation.set(0.6, Math.sin(t * 0.4 + j) * 0.8, Math.sin(t * 0.7 + j) * 0.15);
+        const kepak = 0.25 + Math.sin(t * 5.2 + j) * 0.45;
+        b.sayap[0].rotation.z = kepak;
+        b.sayap[1].rotation.z = -kepak;
+      });
+
       // Notify UI state (active section, logo proximity, photo panel visibility, progress)
       const nearestLabel = stops[Math.max(0, Math.min(stopCount, Math.round(u)))].l;
       if (nearestLabel !== lastSection) {
-        if (lastSection !== "") playChime(440 + Math.min(u, 10) * 18);
         lastSection = nearestLabel;
       }
       dispatchEvent(new CustomEvent("jbp-scroll", {
@@ -1932,11 +2016,15 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
           section: nearestLabel,
           nearGate: u < 0.45,
           nearLogo: Math.abs(u - logoStopIndex) < 0.56,
-          nearBoard: u > papanStopIndex - 0.48
+          nearBoard: Math.abs(u - papanStopIndex) < 0.5,
+          nearBuku: Math.abs(u - bukuStopIndex) < 0.5
         }
       }));
 
       composer.render();
+      const dt = Math.min(0.05, (ms - lalu) / 1000);
+      lalu = ms;
+      if (perpus.update(dt, diRak())) perpus.gambar();
     });
   } catch (e) {
     console.error(e);

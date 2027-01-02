@@ -2,5 +2,6 @@
 2. SUPABASE: buat proyek di supabase.com > SQL Editor > tempel isi setup.sql > Run.
 3. CONFIG: isi config.js (Project URL, publishable/anon key, waktu acara).
 4. ONLINE: ekstrak zip, seret folder jbp-web ke app.netlify.com/drop.
-5. TES: isi MULAI dengan waktu lampau, unggah foto dari HP, lalu kembalikan ke waktu acara.
-Hapus foto tak pantas lewat Supabase: Table Editor (momen) dan Storage.
+5. TES: isi MULAI dengan waktu lampau, kirim foto dan pesan dari HP, lalu kembalikan ke waktu acara.
+Hapus foto/pesan tak pantas lewat Supabase: Table Editor (momen) dan Storage.
+MUSIK: aset/musik.mp3 (ganti file dengan nama sama untuk mengubah lagu).
