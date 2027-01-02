@@ -518,6 +518,15 @@
       ["12", "Sekitar Oktober 2026", "Beyond the Pages: Virtual Fiction Escape", "Kolaborasi MenulisID x JBP."],
       ["13", "Kolaborasi lainnya", "Mendongeng di Desa Wonosuko", "Bersama KKN UMD UNEJ dan komunitas literasi lain, disertai donasi buku."]
     ];
+    const F_ASLI = [
+      ["Pohon yang Rindang", "Komunitas yang tumbuh bersama. Tiap daun adalah satu pembaca: berbeda bentuk dan arah, tetapi menaungi dari batang yang sama."],
+      ["Buku yang Terbuka", "Sumber kehidupan pohon ini. Dari halaman yang dibuka bersama lahir obrolan, gagasan, dan persahabatan."],
+      ["Akar yang Menjalar", "Kebiasaan membaca yang menghunjam kuat di Jember, diam-diam bekerja dan menjangkau semakin banyak orang."],
+      ["JBP Berwarna Emas", "Jember Book Party hadir di depan sebagai ruang yang hangat dan terbuka, tempat siapa pun boleh datang membawa bukunya."],
+      ["Seutuhnya", "Berakar pada bacaan, bertumbuh lewat pertemuan, lalu berbuah manfaat bagi sekitar."]
+    ];
+    let logoAsli = true;
+    const FL = () => logoAsli ? F_ASLI : F;
     const F = [
       ["J untuk Jember", "Lengkung serupa bulan sabit: komunitas literasi Jember yang memancarkan energi inspiratif yang lemah lembut."],
       ["B untuk Book", "Garis lengkung ganda bak lembaran buku terbuka: buku adalah gerbang menuju dunia tanpa batas."],
@@ -714,6 +723,7 @@
     const shortLabels = ["J", "B", "P", "3", "Emas", "Ungu"];
     let logoOpen = false;
     let logoIdx = 0;
+    let logoAktif = null;
     let apiRef = null;
 
     const logoUI = $("logoUI");
@@ -732,23 +742,23 @@
     });
 
     function selectChapter(idx) {
-      logoIdx = (idx + F.length) % F.length;
-      $("logoTitle").textContent = F[logoIdx][0];
-      $("logoDesc").textContent = F[logoIdx][1];
-      $("logoCount").textContent = `${logoIdx + 1} / ${F.length}`;
+      logoIdx = (idx + FL().length) % FL().length;
+      $("logoTitle").textContent = FL()[logoIdx][0];
+      $("logoDesc").textContent = FL()[logoIdx][1];
+      $("logoCount").textContent = `${logoIdx + 1} / ${FL().length}`;
       [...logoTabs.children].forEach((b, i) => {
         b.classList.toggle("pilih", i === logoIdx);
         b.setAttribute("aria-selected", String(i === logoIdx));
       });
       $("logoPrev").disabled = logoIdx === 0;
-      $("logoNext").textContent = logoIdx === F.length - 1 ? "Lanjut ke Jejak →" : "Selanjutnya →";
+      $("logoNext").textContent = logoIdx === FL().length - 1 ? (logoAsli ? "Logo Anniversary →" : "Lanjut ke Jejak →") : "Selanjutnya →";
       apiRef?.setLogoChapter(logoIdx);
     }
 
     function setLogoOpen(open) {
       logoOpen = open;
       logoUI.classList.toggle("buka", open);
-      $("btnBacaLogo").textContent = open ? "Tutup Penjelasan" : "Baca Filosofi (6)";
+      $("btnBacaLogo").textContent = open ? "Tutup Penjelasan" : `Baca Filosofi (${FL().length})`;
       if (open) selectChapter(logoIdx);
       else apiRef?.setLogoChapter("all");
     }
@@ -757,9 +767,21 @@
     $("logoClose").onclick = () => setLogoOpen(false);
     $("logoPrev").onclick = () => selectChapter(Math.max(0, logoIdx - 1));
     $("logoNext").onclick = () => {
-      if (logoIdx === F.length - 1) { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); }
+      if (logoIdx === FL().length - 1) { setLogoOpen(false); apiRef?.goToStop(logoAsli ? apiRef.logoStopIndex : apiRef.firstJejakStopIndex); }
       else selectChapter(logoIdx + 1);
     };
+    function gantiLogo(asli) {
+      logoAsli = asli;
+      setLogoOpen(false);
+      logoIdx = 0;
+      [...logoTabs.children].forEach((b, i) => {
+        b.textContent = (asli ? ["Pohon", "Buku", "Akar", "JBP", "Utuh"] : shortLabels)[i] || "";
+        b.hidden = i >= FL().length;
+      });
+      document.querySelector(".label-logo") && (document.querySelector(".label-logo").textContent = asli ? "Logo Asli JBP" : "Logo Anniversary ke-3");
+      $("btnBacaLogo").textContent = `Baca Filosofi (${FL().length})`;
+    }
+
     const skipToJejak = () => { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); };
     $("btnSkipLogo").onclick = skipToJejak;
     $("logoSkipCard").onclick = skipToJejak;
@@ -798,6 +820,7 @@
       Object.entries(navButtons).forEach(([l, b]) => b.classList.toggle("aktif", l === detail.section));
       $("gateHint").classList.toggle("sembunyi", !detail.nearGate);
       logoUI.classList.toggle("ada", detail.nearLogo);
+      if (detail.nearLogo && detail.logoAsli !== logoAktif) { logoAktif = detail.logoAsli; gantiLogo(logoAktif); }
       if (!detail.nearLogo && logoOpen) setLogoOpen(false);
       $("panel").classList.toggle("ada", detail.nearBoard);
       $("barBuku").classList.toggle("ada", detail.nearBuku);

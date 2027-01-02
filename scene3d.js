@@ -1,4 +1,5 @@
 import * as T from "three";
+import { tempa } from "./tempa.js";
 import { buatPerpustakaan } from "./buku.js?v=4";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -1536,6 +1537,31 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       return { key, idx, group: g, frontMat, sideMat, targetZ: 0, targetOpacity: 1, targetEmissive: 0.38 };
     });
 
+    // Logo asli JBP: 4 lapisan di altar yang sama, tampil sebelum logo anniversary
+    const asliGroup = new T.Group();
+    asliGroup.position.y = 3.6;
+    L.add(asliGroup);
+    asliGroup.add(new T.Mesh(new T.CircleGeometry(2.05, 64), new T.MeshBasicMaterial({ color: "#f3e7c6" })));
+    asliGroup.children[0].position.z = -0.4;
+    const asli = ["pohon", "buku", "akar", "jbp"].map((nama, i) => {
+      const g = new T.Group();
+      asliGroup.add(g);
+      const mats = [0, 1, 2, 3, 4].map(s => {
+        const mat = new T.MeshBasicMaterial({ color: s ? "#7a6a3a" : "#ffffff", transparent: true, alphaTest: 0.1, visible: false });
+        const plane = new T.Mesh(new T.PlaneGeometry(3.3, 3.06), mat);
+        plane.position.z = (i === 3 ? 0.16 : 0) - s * 0.025;
+        g.add(plane);
+        return mat;
+      });
+      texLoader.load(`aset/asli-${nama}.webp`, tex => {
+        tex.colorSpace = T.SRGBColorSpace;
+        mats.forEach(m => { m.map = tex; m.visible = true; m.needsUpdate = true; });
+      });
+      return { g, mats, z: 0, o: 1 };
+    });
+    const asliStopIndex = stops.length;
+    addStop([-1.45, 3.65, -19.2], [0, 3.25, -28], "Logo");
+
     // Slight diagonal angle so the bright storybook down the path doesn't glare directly behind the emblem!
     const logoStopIndex = stops.length;
     addStop([1.45, 3.65, -19.2], [0, 3.25, -28], "Logo");
@@ -1870,7 +1896,17 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     // ------------------------------------------------------------------
     let activeLogoMode = "all"; // "all" | 0 | 1 | 2 | 3 | 4 (emas) | 5 (ungu)
     let moodTarget = 0;
+    tempa(scene);
+    let asliTampil = true;
     const setLogoChapter = (mode) => {
+      if (asliTampil) {
+        asli.forEach((e, i) => {
+          const semua = typeof mode !== "number" || mode > 3;
+          e.z = semua ? 0 : i === mode ? 0.6 : -0.15;
+          e.o = semua || i === mode ? 1 : 0.18;
+        });
+        return;
+      }
       activeLogoMode = mode;
       kepingEntries.forEach((e, idx) => {
         if (mode === "all" || mode === 4 || mode === 5) {
@@ -1947,6 +1983,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     const api = {
       stops,
       logoStopIndex,
+      asliStopIndex,
       firstJejakStopIndex,
       papanStopIndex,
       goToStop,
@@ -2020,6 +2057,14 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       doorLeaves[1].rotation.y = -easeOpen * 1.85;
 
       // Logo Shrine animation & interactive chapter highlight
+      asliTampil = u < asliStopIndex + 0.5;
+      asliGroup.visible = asliTampil;
+      logoGroup.visible = !asliTampil;
+      asliGroup.rotation.y = Math.sin(t * 0.5) * 0.18;
+      asli.forEach(e => {
+        e.g.position.z += (e.z - e.g.position.z) * 0.1;
+        e.mats.forEach(m => { m.opacity += (e.o - m.opacity) * 0.1; });
+      });
       logoGroup.rotation.y = activeLogoMode === "all" ? Math.sin(t * 0.55) * 0.42 : Math.sin(t * 0.4) * 0.14;
       logoGroup.position.y = 3.6 + Math.sin(t * 1.1) * 0.08;
       astrolabeOuter.rotation.set(t * 0.22, t * 0.14, 0.35);
@@ -2107,7 +2152,8 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
           progress: Math.max(0, Math.min(1, u / stopCount)),
           section: nearestLabel,
           nearGate: u < 0.45,
-          nearLogo: Math.abs(u - logoStopIndex) < 0.56,
+          nearLogo: u > asliStopIndex - 0.56 && u < logoStopIndex + 0.56,
+          logoAsli: u < asliStopIndex + 0.5,
           nearBoard: Math.abs(u - papanStopIndex) < 0.5,
           nearBuku: Math.abs(u - bukuStopIndex) < 0.5
         }
