@@ -34,7 +34,7 @@
       display: block;
     }
     /* Smooth 17-stop scroll journey (no more 6-stop lock at Logo!) */
-    #gulir { height: 1380vh; }
+    #gulir { height: 1540vh; }
 
     /* Top Nav + Progress Rail */
     nav {
@@ -147,6 +147,7 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       font-size: 13px;
+      white-space: nowrap;
       opacity: 1;
       transition: opacity 0.35s ease, transform 0.35s ease;
       box-shadow: 0 10px 28px rgba(8, 2, 18, 0.5);
@@ -275,43 +276,63 @@
       color: var(--cream);
     }
 
-    /* Photo Board Upload Panel */
-    #panel {
+    /* Bar di Papan Momen & Perpustakaan */
+    .bar-bawah {
       position: fixed;
       z-index: 9;
-      left: 10px;
-      right: 10px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      max-width: 470px;
-      margin: auto;
-      padding: 13px 14px;
-      border-radius: 18px;
-      background: rgba(255, 243, 218, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: var(--ink);
-      text-align: center;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      width: max-content;
+      max-width: calc(100vw - 20px);
       display: none;
-      box-shadow: 0 14px 36px rgba(6, 1, 16, 0.52);
-      border: 1px solid rgba(201, 154, 69, 0.7);
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      border-radius: 28px;
+      background: var(--plum);
+      border: 1px solid rgba(247, 201, 92, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(6, 1, 16, 0.55);
     }
-    #panel.ada { display: block; animation: naik 0.24s ease; }
-    #panel label[for="nama"] { font-weight: 800; font-size: 13px; letter-spacing: 0.02em; }
-    #nama {
+    .bar-bawah.ada { display: flex; }
+
+    /* Form foto + pesan & kesan */
+    dialog h2 { font: 400 20px Marcellus, serif; color: var(--gold); margin-bottom: 10px; }
+    .isian { display: block; text-align: left; font-weight: 800; font-size: 13px; margin-top: 8px; }
+    #nama, #pesan {
       width: 100%;
       padding: 9px 12px;
-      font: inherit;
-      margin: 4px 0;
+      font: 16px/1.45 Nunito, sans-serif;
+      margin-top: 4px;
       border: 1px solid rgba(42, 15, 69, 0.28);
       border-radius: 10px;
       background: #fffaf0;
       color: var(--ink);
     }
-    .pilih { display: flex; gap: 16px; justify-content: center; margin: 7px 0 9px; font-weight: 700; font-size: 13.5px; }
-    .panel-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-    .panel-btns button { color: #ffe28a; background: #2d104e; border-color: #d8a93e; }
-    .panel-btns button:hover:not(:disabled) { background: #431872; color: #fff1bf; }
-    #status { margin-top: 7px; font-size: 12.5px; min-height: 18px; color: #562c7e; font-weight: 600; }
+    #pesan { resize: vertical; min-height: 84px; }
+    #hitung { display: block; text-align: right; font-size: 11.5px; color: var(--lavender); }
+    .opsi { display: flex; gap: 16px; justify-content: center; margin: 7px 0 9px; font-weight: 700; font-size: 13.5px; }
+    #fotoPilih { margin-top: 10px; }
+    #fotoPilih img { max-width: 100%; max-height: 150px; border-radius: 10px; display: block; margin: 0 auto 6px; }
+    #status { margin-top: 8px; font-size: 13px; min-height: 18px; color: var(--lavender); font-weight: 700; }
+
+    #infoBuku { width: 100%; text-align: center; font-weight: 700; font-size: 13px; }
+    #infoBuku:empty { display: none; }
+    html:has(dialog[open]) { overflow: hidden; }
+
+    #toastMusik {
+      position: fixed;
+      z-index: 11;
+      left: 50%;
+      transform: translateX(-50%);
+      top: calc(62px + env(safe-area-inset-top));
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    #toastMusik[hidden] { display: none; }
 
     /* Twibbon Modal (single valid dialog!) */
     dialog {
@@ -365,10 +386,13 @@
       .logo-tabs { grid-template-columns: repeat(3, 1fr); }
       .logo-bar .label-logo { width: 100%; text-align: center; margin-right: 0; }
     }
+    .pohon { position: fixed; bottom: 0; z-index: 1; height: min(17vh, 30vw); width: auto; pointer-events: none; }
   </style>
 </head>
 <body>
   <canvas id="dunia" aria-label="Dunia 3D Jember Book Party"></canvas>
+  <img class="pohon" src="aset/bg-pohon-kiri.webp" alt="" style="left:0">
+  <img class="pohon" src="aset/bg-pohon-kanan.webp" alt="" style="right:0">
   <div id="progressBar"></div>
 
   <div id="muat">
@@ -379,15 +403,15 @@
 
   <nav aria-label="Navigasi taman">
     <div id="navLinks" style="display:flex;gap:4px;align-items:center"></div>
-    <button id="audioBtn" type="button" title="Suara latar taman" aria-label="Nyalakan suara latar taman">🔇</button>
+    <button id="audioBtn" type="button" title="Musik" aria-label="Nyalakan musik">🔇</button>
   </nav>
 
   <div id="gulir"></div>
 
   <!-- Gate scroll hint -->
   <div id="gateHint">
-    <span>Gulir untuk membuka pintu</span>
-    <button id="btnMasuk" class="btn-emas" type="button" style="padding:6px 12px;font-size:12.5px">Masuk</button>
+    <span>Buka gerbang</span>
+    <button id="btnMasuk" class="btn-emas" type="button" style="padding:6px 14px;font-size:13px">Masuk 🎵</button>
   </div>
 
   <!-- Interactive Logo Philosophy Control (Skip or Read!) -->
@@ -417,22 +441,51 @@
     </div>
   </section>
 
-  <!-- Photo Upload Panel (Papan Momen Kita) -->
-  <div id="panel">
-    <label for="nama">Username</label>
+  <audio id="musik" src="aset/musik.mp3" loop preload="auto"></audio>
+  <button id="toastMusik" type="button" hidden>🎵 Ketuk untuk memutar musik</button>
+
+  <!-- Bar di Papan Momen -->
+  <div id="panel" class="bar-bawah">
+    <button id="btnTulis" class="btn-emas" type="button">✍️ Foto &amp; Pesan</button>
+    <button id="btnKeBuku" type="button">📚 Buku Terbang</button>
+  </div>
+  <!-- Bar di Perpustakaan Terbang -->
+  <div id="barBuku" class="bar-bawah">
+    <span id="infoBuku" role="status"></span>
+    <button id="btnAcak" class="btn-emas" type="button">📖 Ambil buku acak</button>
+    <button id="btnLepas" class="btn-emas" type="button" hidden>🕊️ Lepaskan buku</button>
+    <button id="btnUlang" type="button" hidden>Tampilkan lagi</button>
+    <button id="btnTulis2" type="button">✍️ Tulis pesanmu</button>
+  </div>
+
+  <dialog id="dTulis" aria-label="Kirim foto, pesan, dan kesan">
+    <h2>Bagikan Momenmu</h2>
+    <label class="isian" for="nama">Username</label>
     <input type="text" id="nama" maxlength="30" autocomplete="username" placeholder="contoh: rina.baca">
-    <div class="pilih" role="radiogroup" aria-label="Jenis unggahan">
+    <label class="isian" for="pesan">Pesan &amp; kesan</label>
+    <textarea id="pesan" maxlength="300" rows="3" placeholder="Tulis ucapan, pesan, atau kesanmu untuk JBP…"></textarea>
+    <span id="hitung">0 / 300</span>
+    <div class="isian">Foto (boleh dikosongkan)</div>
+    <div class="opsi" role="radiogroup" aria-label="Jenis foto">
       <label><input type="radio" name="jenis" value="biasa" checked> Foto biasa</label>
       <label><input type="radio" name="jenis" value="tw"> Pakai twibbon</label>
     </div>
-    <div class="panel-btns">
-      <button class="tombol" id="btnKamera" disabled type="button">Ambil foto</button>
-      <button class="tombol" id="btnGaleri" disabled type="button">Pilih dari galeri</button>
+    <div class="dlg-actions" style="margin-top:0">
+      <button id="btnKamera" disabled type="button">Ambil foto</button>
+      <button id="btnGaleri" disabled type="button">Pilih dari galeri</button>
+    </div>
+    <div id="fotoPilih" hidden>
+      <img id="fotoLihat" alt="Foto yang akan dikirim">
+      <button id="btnHapusFoto" class="btn-ghost" type="button">Hapus foto</button>
     </div>
     <input type="file" id="kamera" accept="image/*" capture="environment" hidden>
     <input type="file" id="berkas" accept="image/*" hidden>
     <p id="status" role="status"></p>
-  </div>
+    <div class="dlg-actions">
+      <button id="btnKirim" class="btn-emas" disabled type="button">Kirim</button>
+      <button id="btnTutupTulis" class="btn-ghost" type="button">Tutup</button>
+    </div>
+  </dialog>
 
   <!-- Single valid Twibbon Dialog -->
   <dialog id="dT">
@@ -441,7 +494,7 @@
       <p style="margin:8px 0 4px;font-size:13px">Geser foto dengan jari/mouse, atur besarnya di bawah.</p>
       <input type="range" id="zum" min="1" max="3" step=".01" aria-label="Perbesar foto" style="width:100%">
       <div class="dlg-actions">
-        <button class="tombol btn-emas" id="kirimT" type="button">Unggah</button>
+        <button class="tombol btn-emas" id="kirimT" type="button">Pakai foto ini</button>
         <a class="tombol" id="simpanT" download="twibbon-jbp3.jpg">Simpan ke HP</a>
         <button class="tombol btn-ghost" id="batalT" type="button">Batal</button>
       </div>
@@ -465,6 +518,16 @@
       ["12", "Sekitar Oktober 2026", "Beyond the Pages: Virtual Fiction Escape", "Kolaborasi MenulisID x JBP."],
       ["13", "Kolaborasi lainnya", "Mendongeng di Desa Wonosuko", "Bersama KKN UMD UNEJ dan komunitas literasi lain, disertai donasi buku."]
     ];
+    const F_ASLI = [
+      ["Pohon yang Rindang", "Komunitas yang tumbuh bersama. Tiap daun adalah satu pembaca: berbeda bentuk dan arah, tetapi menaungi dari batang yang sama."],
+      ["Buku yang Terbuka", "Sumber kehidupan pohon ini. Dari halaman yang dibuka bersama lahir obrolan, gagasan, dan persahabatan."],
+      ["Akar yang Menjalar", "Kebiasaan membaca yang menghunjam kuat di Jember, diam-diam bekerja dan menjangkau semakin banyak orang."],
+      ["Huruf JBP", "Identitas komunitas di jantung pohon: ruang temu tempat semua bacaan dan pembacanya bertaut."],
+      ["Warna Hijau", "Warna kehidupan dan pertumbuhan. Pengetahuan yang terus bertunas dan meneduhkan, seperti komunitas yang tidak berhenti belajar."],
+      ["Warna Kuning", "Warna kehangatan dan semangat. JBP ingin menjadi cahaya ramah yang mengajak siapa saja datang, bercerita, dan berbagi bacaan."]
+    ];
+    let logoAsli = true;
+    const FL = () => logoAsli ? F_ASLI : F;
     const F = [
       ["J untuk Jember", "Lengkung serupa bulan sabit: komunitas literasi Jember yang memancarkan energi inspiratif yang lemah lembut."],
       ["B untuk Book", "Garis lengkung ganda bak lembaran buku terbuka: buku adalah gerbang menuju dunia tanpa batas."],
@@ -478,71 +541,140 @@
     const siap = URL_ && KEY, mulai = Date.parse(MULAI);
     const head = { apikey: KEY, Authorization: "Bearer " + KEY };
     const setStatus = t => $("status").textContent = t;
-    let sibuk = false;
+    let sibuk = false, fotoBaru = null;
     try { $("nama").value = localStorage.getItem("jbp-nama") || ""; } catch {}
 
+    // ---------- Musik: berputar saat gerbang dibuka ----------
+    const musik = $("musik");
+    musik.volume = 0.6;
+    let gerbang = false, musikMau = true, jeda = false;
+    function putar() {
+      if (!musikMau || !musik.paused) return;
+      // Browser bisa menolak putar otomatis sebelum layar disentuh; tampilkan ajakan ketuk
+      musik.play().catch(e => { if (e.name === "NotAllowedError") $("toastMusik").hidden = false; });
+    }
+    const bukaGerbang = () => { gerbang = true; putar(); };
+    function ikonMusik() {
+      const on = !musik.paused;
+      $("audioBtn").textContent = on ? "🔊" : "🔇";
+      $("audioBtn").classList.toggle("nyala", on);
+      $("audioBtn").setAttribute("aria-label", on ? "Matikan musik" : "Nyalakan musik");
+      if (on) $("toastMusik").hidden = true;
+    }
+    musik.onplay = musik.onpause = ikonMusik;
+    $("audioBtn").onclick = () => {
+      if (musik.paused) { musikMau = true; gerbang = true; putar(); }
+      else { musikMau = false; musik.pause(); }
+    };
+    for (const jenis of ["pointerup", "touchend", "click", "keydown"])
+      document.addEventListener(jenis, e => { if (gerbang && !e.target.closest?.("#audioBtn")) putar(); }, true);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { jeda = !musik.paused; musik.pause(); }
+      else if (jeda) putar();
+    });
+    addEventListener("jbp-scroll", ({ detail }) => { if (!gerbang && detail.u > 0.08) bukaGerbang(); });
+    $("btnMasuk").addEventListener("click", bukaGerbang);
+    $("navLinks").addEventListener("click", e => { if (e.target.textContent !== "Pintu") bukaGerbang(); });
+
+    // ---------- Kiriman peserta: foto + pesan & kesan ----------
     function cekBuka() {
       const buka = !siap || !mulai || Date.now() >= mulai;
-      $("btnKamera").disabled = $("btnGaleri").disabled = !buka || sibuk;
-      if (!siap) { if (!$("status").textContent) setStatus("Mode coba: foto hanya tersimpan di perangkat ini."); }
-      else if (!buka && !sibuk) setStatus(mulai ? "Unggah foto dibuka " + new Date(mulai).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "Unggah foto dibuka saat acara dimulai.");
-      else if (!sibuk && $("status").textContent.startsWith("Unggah foto dibuka")) setStatus("Acara sudah mulai. Bagikan momenmu!");
+      $("btnKamera").disabled = $("btnGaleri").disabled = $("btnKirim").disabled = !buka || sibuk;
+      if (!siap) { if (!$("status").textContent) setStatus("Mode coba: kiriman hanya tersimpan di perangkat ini."); }
+      else if (!buka && !sibuk) setStatus(mulai ? "Kiriman dibuka " + new Date(mulai).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "Kiriman dibuka saat acara dimulai.");
+      else if (!sibuk && $("status").textContent.startsWith("Kiriman dibuka")) setStatus("Acara sudah mulai. Bagikan momenmu!");
     }
 
     let lokal = [];
     try { lokal = JSON.parse(localStorage.getItem("jbp-foto")) || []; } catch {}
-    function tampil(d) { window.DAFTAR = d; dispatchEvent(new Event("daftar")); }
+    let cap = "";
+    function tampil(d) {
+      const baru = JSON.stringify(d);
+      if (baru === cap) return; // tidak ada yang baru, jangan gambar ulang
+      cap = baru; window.DAFTAR = d.slice(); dispatchEvent(new Event("daftar"));
+    }
     async function muat() {
       if (!siap) return tampil(lokal);
       try {
-        const r = await fetch(`${URL_}/rest/v1/momen?select=username,file&order=created_at.desc&limit=60`, { headers: head });
+        const r = await fetch(`${URL_}/rest/v1/momen?select=id,username,file,pesan,created_at&order=created_at.desc&limit=200`, { headers: head });
         if (!r.ok) throw 0;
-        tampil((await r.json()).map(m => ({ username: m.username, src: `${URL_}/storage/v1/object/public/momen/${encodeURIComponent(m.file)}` })));
+        tampil((await r.json()).map(m => ({
+          id: m.id, username: m.username, pesan: m.pesan || "", waktu: m.created_at,
+          src: m.file ? `${URL_}/storage/v1/object/public/momen/${encodeURIComponent(m.file)}` : ""
+        })));
       } catch { setStatus("Galeri gagal dimuat. Cek koneksimu."); }
     }
 
-    async function kecilkan(file, maks = 1600) {
+    async function kecilkan(file, maks = 1280) {
       const img = await createImageBitmap(file, { imageOrientation: "from-image" });
       const k = Math.min(1, maks / Math.max(img.width, img.height)), c = document.createElement("canvas");
       c.width = img.width * k; c.height = img.height * k;
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      if (!siap) return c.toDataURL("image/jpeg", 0.75);
       return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), "image/jpeg", 0.82));
     }
+    const keDataURL = blob => new Promise((ok, no) => {
+      const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob);
+    });
 
-    async function kirim(input) {
-      const file = input.files[0]; input.value = "";
-      const username = $("nama").value.trim().replace(/^@/, "");
-      if (!file) return;
-      sibuk = true; cekBuka(); setStatus("Mengunggah foto…");
-      if (!siap) {
-        try {
-          lokal.unshift({ username, src: await kecilkan(file, 900) }); tampil(lokal);
-          try { localStorage.setItem("jbp-foto", JSON.stringify(lokal)); setStatus("Foto tampil di galeri perangkat ini."); }
-          catch { setStatus("Foto tampil, tetapi hilang kalau halaman ditutup."); }
-        } catch { setStatus("Foto tidak bisa dibaca. Coba JPG atau PNG."); }
-        sibuk = false; return cekBuka();
-      }
+    function setFoto(blob) {
+      if (fotoBaru) URL.revokeObjectURL($("fotoLihat").src);
+      fotoBaru = blob;
+      $("fotoPilih").hidden = !blob;
+      if (blob) $("fotoLihat").src = URL.createObjectURL(blob);
+      else $("fotoLihat").removeAttribute("src");
+    }
+
+    async function kirim() {
+      const username = $("nama").value.trim().replace(/^@/, ""), pesan = $("pesan").value.trim();
+      if (username.length < 2) { setStatus("Isi username dulu, minimal 2 huruf."); return $("nama").focus(); }
+      if (!pesan && !fotoBaru) { setStatus("Tulis pesan atau pilih foto dulu."); return $("pesan").focus(); }
+      try { localStorage.setItem("jbp-nama", username); } catch {}
+      sibuk = true; cekBuka(); setStatus("Mengirim…");
       try {
-        const nama = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
-        let r = await fetch(`${URL_}/storage/v1/object/momen/${nama}`, { method: "POST", headers: { ...head, "Content-Type": "image/jpeg" }, body: await kecilkan(file) });
-        if (!r.ok) throw 0;
-        r = await fetch(`${URL_}/rest/v1/momen`, { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ username, file: nama }) });
-        if (!r.ok) throw 0;
-        setStatus("Foto terunggah. Terima kasih!"); await muat();
-      } catch { setStatus("Foto gagal diunggah. Coba lagi."); }
+        if (!siap) {
+          const src = fotoBaru ? await keDataURL(await kecilkan(fotoBaru, 900)) : "";
+          lokal.unshift({ username, pesan, src, waktu: new Date().toISOString() });
+          tampil(lokal);
+          try { localStorage.setItem("jbp-foto", JSON.stringify(lokal)); setStatus("Tersimpan di perangkat ini. Lihat di Buku Terbang 📚"); }
+          catch { setStatus("Tampil, tetapi hilang kalau halaman ditutup."); }
+        } else {
+          let nama = null, r;
+          if (fotoBaru) {
+            nama = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+            r = await fetch(`${URL_}/storage/v1/object/momen/${nama}`, { method: "POST", headers: { ...head, "Content-Type": "image/jpeg" }, body: await kecilkan(fotoBaru) });
+            if (!r.ok) throw 0;
+          }
+          r = await fetch(`${URL_}/rest/v1/momen`, { method: "POST", headers: { ...head, "Content-Type": "application/json" }, body: JSON.stringify({ username, pesan: pesan || null, file: nama }) });
+          if (!r.ok) throw 0;
+          setStatus("Terkirim! Bukumu sudah terbang di perpustakaan 📚"); await muat();
+        }
+        $("pesan").value = ""; $("hitung").textContent = "0 / 300"; setFoto(null);
+      } catch { setStatus("Gagal mengirim. Coba lagi."); }
       sibuk = false; cekBuka();
     }
 
-    for (const [btn, inp] of [["btnKamera", "kamera"], ["btnGaleri", "berkas"]]) {
-      $(btn).onclick = () => {
-        const n = $("nama").value.trim().replace(/^@/, "");
-        if (n.length < 2) { setStatus("Isi username dulu, minimal 2 huruf."); return $("nama").focus(); }
-        try { localStorage.setItem("jbp-nama", n); } catch {}
-        $(inp).click();
-      };
-      $(inp).onchange = e => kirim(e.target);
-    }
+    const bukaForm = () => { cekBuka(); $("dTulis").showModal(); };
+    $("btnTulis").onclick = $("btnTulis2").onclick = bukaForm;
+    $("btnTutupTulis").onclick = () => $("dTulis").close();
+    $("btnKirim").onclick = kirim;
+    $("btnHapusFoto").onclick = () => setFoto(null);
+    $("pesan").oninput = () => $("hitung").textContent = `${$("pesan").value.length} / 300`;
+    $("btnKamera").onclick = () => $("kamera").click();
+    $("btnGaleri").onclick = () => $("berkas").click();
+
+    // ---------- Perpustakaan Terbang ----------
+    const kirimAcara = n => () => dispatchEvent(new Event(n));
+    $("btnAcak").onclick = kirimAcara("ambil-acak");
+    $("btnLepas").onclick = kirimAcara("lepas-buku");
+    $("btnUlang").onclick = kirimAcara("ulang-buku");
+    addEventListener("status-buku", ({ detail: s }) => {
+      $("btnLepas").hidden = !s.buka;
+      $("btnAcak").hidden = s.buka || !s.sisa;
+      $("btnTulis2").hidden = s.buka;
+      $("btnUlang").hidden = s.buka || !!s.sisa || !s.total;
+      $("infoBuku").textContent = s.buka || s.sisa ? "" : s.total ? "Semua buku sudah kamu baca" : "Belum ada buku. Jadilah yang pertama!";
+    });
+
     cekBuka(); muat();
     setInterval(cekBuka, 15000); setInterval(() => document.hidden || muat(), 30000);
 
@@ -559,12 +691,13 @@
       }
       const hasil = () => { q("#simpanT").href = c.toDataURL("image/jpeg", 0.9); };
       for (const id of ["kamera", "berkas"]) {
-        const inp = q("#" + id), biasa = inp.onchange;
-        inp.onchange = async e => {
-          if (q("[name=jenis]:checked").value !== "tw") return biasa(e);
+        const inp = q("#" + id);
+        inp.onchange = async () => {
           const f = inp.files[0]; inp.value = ""; if (!f) return;
-          try { foto = await createImageBitmap(f, { imageOrientation: "from-image" }); await bingkai.decode(); }
-          catch { return setStatus("Foto tidak bisa dibaca. Coba JPG atau PNG."); }
+          try {
+            if (q("[name=jenis]:checked").value !== "tw") { setFoto(await kecilkan(f)); return setStatus("Foto siap. Tekan Kirim."); }
+            foto = await createImageBitmap(f, { imageOrientation: "from-image" }); await bingkai.decode();
+          } catch { return setStatus("Foto tidak bisa dibaca. Coba JPG atau PNG."); }
           x = y = 0; z.value = 1; T.showModal(); lukis(); hasil();
         };
       }
@@ -572,7 +705,7 @@
       c.onpointerdown = e => { lalu = e; c.setPointerCapture(e.pointerId); };
       c.onpointermove = e => { if (!lalu) return; const k = 1080 / c.clientWidth; x += (e.clientX - lalu.clientX) * k; y += (e.clientY - lalu.clientY) * k; lalu = e; lukis(); };
       c.onpointerup = c.onpointercancel = () => { lalu = null; hasil(); };
-      q("#kirimT").onclick = () => c.toBlob(b => { T.close(); kirim({ files: [b], value: "" }); }, "image/jpeg", 0.9);
+      q("#kirimT").onclick = () => c.toBlob(b => { T.close(); setFoto(b); setStatus("Foto siap. Tekan Kirim."); }, "image/jpeg", 0.9);
       q("#batalT").onclick = () => T.close();
     })();
   </script>
@@ -586,11 +719,12 @@
     }
   </script>
   <script type="module">
-    import { initJBP3D } from "./scene3d.js";
+    import { initJBP3D } from "./scene3d.js?v=4";
 
     const shortLabels = ["J", "B", "P", "3", "Emas", "Ungu"];
     let logoOpen = false;
     let logoIdx = 0;
+    let logoAktif = null;
     let apiRef = null;
 
     const logoUI = $("logoUI");
@@ -609,23 +743,23 @@
     });
 
     function selectChapter(idx) {
-      logoIdx = (idx + F.length) % F.length;
-      $("logoTitle").textContent = F[logoIdx][0];
-      $("logoDesc").textContent = F[logoIdx][1];
-      $("logoCount").textContent = `${logoIdx + 1} / ${F.length}`;
+      logoIdx = (idx + FL().length) % FL().length;
+      $("logoTitle").textContent = FL()[logoIdx][0];
+      $("logoDesc").textContent = FL()[logoIdx][1];
+      $("logoCount").textContent = `${logoIdx + 1} / ${FL().length}`;
       [...logoTabs.children].forEach((b, i) => {
         b.classList.toggle("pilih", i === logoIdx);
         b.setAttribute("aria-selected", String(i === logoIdx));
       });
       $("logoPrev").disabled = logoIdx === 0;
-      $("logoNext").textContent = logoIdx === F.length - 1 ? "Lanjut ke Jejak →" : "Selanjutnya →";
+      $("logoNext").textContent = logoIdx === FL().length - 1 ? (logoAsli ? "Logo Anniversary →" : "Lanjut ke Jejak →") : "Selanjutnya →";
       apiRef?.setLogoChapter(logoIdx);
     }
 
     function setLogoOpen(open) {
       logoOpen = open;
       logoUI.classList.toggle("buka", open);
-      $("btnBacaLogo").textContent = open ? "Tutup Penjelasan" : "Baca Filosofi (6)";
+      $("btnBacaLogo").textContent = open ? "Tutup Penjelasan" : `Baca Filosofi (${FL().length})`;
       if (open) selectChapter(logoIdx);
       else apiRef?.setLogoChapter("all");
     }
@@ -634,21 +768,27 @@
     $("logoClose").onclick = () => setLogoOpen(false);
     $("logoPrev").onclick = () => selectChapter(Math.max(0, logoIdx - 1));
     $("logoNext").onclick = () => {
-      if (logoIdx === F.length - 1) { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); }
+      if (logoIdx === FL().length - 1) { setLogoOpen(false); apiRef?.goToStop(logoAsli ? apiRef.logoStopIndex : apiRef.firstJejakStopIndex); }
       else selectChapter(logoIdx + 1);
     };
+    function gantiLogo(asli) {
+      logoAsli = asli;
+      setLogoOpen(false);
+      logoIdx = 0;
+      [...logoTabs.children].forEach((b, i) => {
+        b.textContent = (asli ? ["Pohon", "Buku", "Akar", "JBP", "Hijau", "Kuning"] : shortLabels)[i] || "";
+        b.hidden = i >= FL().length;
+      });
+      document.querySelector(".label-logo") && (document.querySelector(".label-logo").textContent = asli ? "Logo Asli JBP" : "Logo Anniversary ke-3");
+      $("btnBacaLogo").textContent = `Baca Filosofi (${FL().length})`;
+    }
+
     const skipToJejak = () => { setLogoOpen(false); apiRef?.goToStop(apiRef.firstJejakStopIndex); };
     $("btnSkipLogo").onclick = skipToJejak;
     $("logoSkipCard").onclick = skipToJejak;
     $("btnMasuk").onclick = () => apiRef?.goToLabel("Profil");
 
-    $("audioBtn").onclick = () => {
-      if (!apiRef) return;
-      const on = apiRef.toggleAudio();
-      $("audioBtn").textContent = on ? "🔊" : "🔇";
-      $("audioBtn").classList.toggle("nyala", on);
-      $("audioBtn").setAttribute("aria-label", on ? "Matikan suara latar taman" : "Nyalakan suara latar taman");
-    };
+    $("btnKeBuku").onclick = () => apiRef?.goToLabel("Buku");
 
     initJBP3D({
       canvas: $("dunia"),
@@ -658,7 +798,7 @@
       onReady: api => {
         apiRef = api;
         // Build top navigation with active indicator
-        for (const label of ["Pintu", "Profil", "Logo", "Jejak", "Papan"]) {
+        for (const label of ["Pintu", "Profil", "Logo", "Jejak", "Papan", "Buku"]) {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = label;
@@ -681,8 +821,10 @@
       Object.entries(navButtons).forEach(([l, b]) => b.classList.toggle("aktif", l === detail.section));
       $("gateHint").classList.toggle("sembunyi", !detail.nearGate);
       logoUI.classList.toggle("ada", detail.nearLogo);
+      if (detail.nearLogo && detail.logoAsli !== logoAktif) { logoAktif = detail.logoAsli; gantiLogo(logoAktif); }
       if (!detail.nearLogo && logoOpen) setLogoOpen(false);
       $("panel").classList.toggle("ada", detail.nearBoard);
+      $("barBuku").classList.toggle("ada", detail.nearBuku);
     });
   </script>
 </body>

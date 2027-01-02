@@ -1445,7 +1445,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     addStop([0, 4.15, -4.4], [0, 3.85, -14], "Profil");
 
     // -------- 3. FILOSOFI LOGO: ASTROLABE PBR RELIEF SHRINE (1 SINGLE STOP!) --------
-    const L = makeGroup(-28);
+    const L = makeGroup(-44);
     // Two-tiered octagonal carved stone pedestal
     addMesh(new T.CylinderGeometry(2.15, 2.55, 0.42, 8), matStone, 0, 0.21, 0, L);
     addMesh(new T.CylinderGeometry(1.52, 1.82, 0.56, 8), matStoneTrim, 0, 0.68, 0, L);
@@ -1537,23 +1537,15 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     });
 
     // Logo asli JBP: 4 lapisan di altar yang sama, tampil sebelum logo anniversary
+    const A = L.clone();
+    A.position.z = -28;
+    A.remove(A.children[L.children.indexOf(logoGroup)]);
+    const cincinA = [astrolabeOuter, astrolabeInner].map(c => A.children[L.children.indexOf(c)]);
+    scene.add(A);
+    stations.push(A);
     const asliGroup = new T.Group();
     asliGroup.position.y = 3.6;
-    L.add(asliGroup);
-    const kanvasCahaya = document.createElement("canvas");
-    kanvasCahaya.width = kanvasCahaya.height = 256;
-    const gc = kanvasCahaya.getContext("2d");
-    const gr = gc.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, "rgba(255,250,220,1)");
-    gr.addColorStop(0.55, "rgba(255,236,170,0.92)");
-    gr.addColorStop(0.75, "rgba(255,214,120,0.45)");
-    gr.addColorStop(1, "rgba(255,200,100,0)");
-    gc.fillStyle = gr;
-    gc.fillRect(0, 0, 256, 256);
-    const cahaya = new T.Mesh(new T.PlaneGeometry(5.4, 5.2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(kanvasCahaya), transparent: true, depthWrite: false, toneMapped: false }));
-    cahaya.material.map.colorSpace = T.SRGBColorSpace;
-    cahaya.position.z = -0.65;
-    asliGroup.add(cahaya);
+    A.add(asliGroup);
     const asli = ["pohon", "buku", "akar", "jbp"].map((nama, i) => {
       const g = new T.Group();
       asliGroup.add(g);
@@ -1581,13 +1573,13 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
 
     // Slight diagonal angle so the bright storybook down the path doesn't glare directly behind the emblem!
     const logoStopIndex = stops.length;
-    addStop([1.45, 3.65, -19.2], [0, 3.25, -28], "Logo");
+    addStop([1.45, 3.65, -35.2], [0, 3.25, -44], "Logo");
 
     // -------- 4. LINIMASA (13 Ornate Garden Easels) --------
     const firstJejakStopIndex = stops.length;
     jejak.forEach(([f, tgl, judul, cerita], i) => {
       const side = i % 2 ? 1 : -1;
-      const z = -42 - i * 7.2;
+      const z = -56 - i * 6.03;
       const g = makeGroup(z);
       g.position.x = side * 1.68;
       g.rotation.y = -side * 0.26;
@@ -1918,9 +1910,12 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       if (asliTampil) {
         asli.forEach((e, i) => {
           const semua = typeof mode !== "number" || mode > 3;
-          e.z = semua ? 0 : i === mode ? 0.6 : -0.15;
-          e.o = semua || i === mode ? 1 : 0.18;
+          const pas = i === mode || (mode === 4 && i < 3) || (mode === 5 && i === 3);
+          const utuh = typeof mode !== "number";
+          e.z = utuh ? 0 : pas ? 0.4 : -0.15;
+          e.o = utuh || pas ? 1 : 0.18;
         });
+        logoRune.material.uniforms.uColor.value.set(mode === 4 ? "#7fd36b" : "#f7c95c");
         return;
       }
       activeLogoMode = mode;
@@ -2046,6 +2041,11 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       pos.lerpVectors(stops[i][tegak ? "mp" : "p"], stops[i + 1][tegak ? "mp" : "p"], f);
       target.lerpVectors(stops[i][tegak ? "mt" : "t"], stops[i + 1][tegak ? "mt" : "t"], f);
 
+      if (u > asliStopIndex && u < logoStopIndex + 1) {
+        const f = (u - asliStopIndex) % 1, busur = Math.sin(f * Math.PI);
+        pos.x += 3.4 * busur;
+        pos.y += 1.1 * busur + (tenang ? 0 : Math.abs(Math.sin(f * Math.PI * 7)) * 0.09 * busur);
+      }
       camera.position.copy(pos);
       if (!tenang) {
         camera.position.x += mx * 0.65 + Math.sin(t * 0.45) * 0.07;
@@ -2074,8 +2074,9 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
 
       // Logo Shrine animation & interactive chapter highlight
       asliTampil = u < asliStopIndex + 0.5;
-      asliGroup.visible = asliTampil;
-      logoGroup.visible = !asliTampil;
+      logoAccentLight.position.z = asliTampil ? -24.5 : -40.5;
+      cincinA[0].rotation.copy(astrolabeOuter.rotation);
+      cincinA[1].rotation.copy(astrolabeInner.rotation);
       asliGroup.rotation.y = Math.sin(t * 0.55) * 0.42;
       asli.forEach(e => {
         e.g.position.z += (e.z - e.g.position.z) * 0.1;
