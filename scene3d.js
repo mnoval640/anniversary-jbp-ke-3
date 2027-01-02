@@ -1,5 +1,4 @@
 import * as T from "three";
-import { tempa } from "./tempa.js";
 import { buatPerpustakaan } from "./buku.js?v=4";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -1541,21 +1540,39 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     const asliGroup = new T.Group();
     asliGroup.position.y = 3.6;
     L.add(asliGroup);
-    asliGroup.add(new T.Mesh(new T.CircleGeometry(2.05, 64), new T.MeshBasicMaterial({ color: "#f3e7c6" })));
-    asliGroup.children[0].position.z = -0.4;
+    const kanvasCahaya = document.createElement("canvas");
+    kanvasCahaya.width = kanvasCahaya.height = 256;
+    const gc = kanvasCahaya.getContext("2d");
+    const gr = gc.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, "rgba(255,250,220,1)");
+    gr.addColorStop(0.55, "rgba(255,236,170,0.92)");
+    gr.addColorStop(0.75, "rgba(255,214,120,0.45)");
+    gr.addColorStop(1, "rgba(255,200,100,0)");
+    gc.fillStyle = gr;
+    gc.fillRect(0, 0, 256, 256);
+    const cahaya = new T.Mesh(new T.PlaneGeometry(5.4, 5.2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(kanvasCahaya), transparent: true, depthWrite: false, toneMapped: false }));
+    cahaya.material.map.colorSpace = T.SRGBColorSpace;
+    cahaya.position.z = -0.65;
+    asliGroup.add(cahaya);
     const asli = ["pohon", "buku", "akar", "jbp"].map((nama, i) => {
       const g = new T.Group();
       asliGroup.add(g);
-      const mats = [0, 1, 2, 3, 4].map(s => {
-        const mat = new T.MeshBasicMaterial({ color: s ? "#7a6a3a" : "#ffffff", transparent: true, alphaTest: 0.1, visible: false });
-        const plane = new T.Mesh(new T.PlaneGeometry(3.3, 3.06), mat);
-        plane.position.z = (i === 3 ? 0.16 : 0) - s * 0.025;
+      // Irisan bertumpuk = tebal 3D seperti logo anniversary (depan terang, sisi lebih gelap)
+      const depan = new T.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.3, metalness: 0.25, roughness: 0.34, transparent: true, alphaTest: 0.1, visible: false });
+      const sisi = new T.MeshStandardMaterial({ color: "#a8873a", emissive: "#3a2c08", emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.4, transparent: true, alphaTest: 0.1, visible: false });
+      const geo = new T.PlaneGeometry(3.3, 3.06);
+      const muka = [0, 0.2, 0.1, 0.46][i]; // pohon paling belakang, JBP paling depan
+      const tebal = i === 3 ? 10 : 4, jarak = i === 3 ? 0.03 : 0.016; // daun & akar halus: tipis saja agar tidak menggumpal
+      for (let s = 0; s < tebal; s++) {
+        const plane = new T.Mesh(geo, s ? sisi : depan);
+        plane.position.z = muka - s * jarak;
         g.add(plane);
-        return mat;
-      });
+      }
+      const mats = [depan, sisi];
       texLoader.load(`aset/asli-${nama}.webp`, tex => {
         tex.colorSpace = T.SRGBColorSpace;
         mats.forEach(m => { m.map = tex; m.visible = true; m.needsUpdate = true; });
+        depan.emissiveMap = tex;
       });
       return { g, mats, z: 0, o: 1 };
     });
@@ -1896,7 +1913,6 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     // ------------------------------------------------------------------
     let activeLogoMode = "all"; // "all" | 0 | 1 | 2 | 3 | 4 (emas) | 5 (ungu)
     let moodTarget = 0;
-    tempa(scene);
     let asliTampil = true;
     const setLogoChapter = (mode) => {
       if (asliTampil) {
@@ -2060,7 +2076,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       asliTampil = u < asliStopIndex + 0.5;
       asliGroup.visible = asliTampil;
       logoGroup.visible = !asliTampil;
-      asliGroup.rotation.y = Math.sin(t * 0.5) * 0.18;
+      asliGroup.rotation.y = Math.sin(t * 0.55) * 0.42;
       asli.forEach(e => {
         e.g.position.z += (e.z - e.g.position.z) * 0.1;
         e.mats.forEach(m => { m.opacity += (e.o - m.opacity) * 0.1; });
