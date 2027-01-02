@@ -1145,6 +1145,61 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
       makeLamppost(3.55, z);
     }
 
+    // Taman setelah papan: pohon, semak, bangku, dan tiang lampu
+    {
+      const daun = ["#3f9a6a", "#6b46a8", "#4fae72", "#8a5cc2", "#c06aa8"]
+        .map(c => new T.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true, emissive: c, emissiveIntensity: 0.12 }));
+      const gumpal = new T.IcosahedronGeometry(1, 1);
+      const titik = new T.IcosahedronGeometry(0.07, 0);
+      const warnaBunga = ["#ffd27a", "#ff9ec4", "#fff1d6"].map(c => new T.MeshBasicMaterial({ color: c }));
+      const bulatan = (mat, r, x, y, z, parent, pipih = 0.85) => {
+        const m = addMesh(gumpal, mat, x, y, z, parent);
+        m.scale.set(r, r * pipih, r);
+        return m;
+      };
+      const semak = (x, z, k, i) => {
+        const mat = daun[i % daun.length];
+        bulatan(mat, 0.55 * k, x, 0.36 * k, z, scene);
+        bulatan(mat, 0.4 * k, x - 0.48 * k, 0.24 * k, z + 0.14 * k, scene);
+        bulatan(mat, 0.42 * k, x + 0.46 * k, 0.26 * k, z - 0.1 * k, scene);
+        for (let j = 0; j < 7; j++) {
+          addMesh(titik, warnaBunga[i % 3], x + (rand() - 0.5) * 1.3 * k, (0.5 + rand() * 0.3) * k, z + (0.15 + rand() * 0.35) * k, scene, { cast: false });
+        }
+      };
+      const pohon = (x, z, k, i) => {
+        addMesh(new T.CylinderGeometry(0.14 * k, 0.28 * k, 2.6 * k, 8), matWood, x, 1.3 * k, z, scene);
+        const mat = daun[i % daun.length];
+        bulatan(mat, 1.35 * k, x, 3.2 * k, z, scene);
+        bulatan(mat, 0.95 * k, x - 0.95 * k, 2.65 * k, z + 0.35 * k, scene);
+        bulatan(mat, 1.0 * k, x + 0.9 * k, 2.6 * k, z - 0.3 * k, scene);
+        bulatan(mat, 0.85 * k, x + 0.1 * k, 4.15 * k, z + 0.2 * k, scene);
+        addContactShadow(x, z, 1.3 * k, 1.3 * k, scene, 0.04);
+      };
+      const bangku = (x, z, arah) => {
+        const g = new T.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = arah;
+        g.scale.setScalar(1.15);
+        scene.add(g);
+        for (const dz of [-0.22, 0, 0.22]) addBox(1.7, 0.08, 0.19, matWood, 0, 0.52, dz, g, 0.02);
+        for (const y of [0.82, 1.06]) addBox(1.7, 0.17, 0.07, matWood, 0, y, -0.36, g, 0.02);
+        for (const sx of [-0.78, 0.78]) {
+          addBox(0.09, 0.52, 0.09, matIron, sx, 0.26, 0.24, g, 0.02);
+          addBox(0.09, 1.18, 0.09, matIron, sx, 0.59, -0.36, g, 0.02);
+          addBox(0.1, 0.07, 0.72, matGold, sx, 0.74, -0.04, g, 0.02);
+        }
+        addContactShadow(x, z, 1.2, 0.8, scene, 0.03);
+      };
+      for (const z of [-151, -164, -176, -189]) { makeLamppost(-3.5, z); makeLamppost(3.5, z); }
+      bangku(-2.7, -167, 0.5);
+      bangku(2.8, -173, -0.55);
+      [[-6.2, -158], [6.4, -163], [-5.4, -173], [5.6, -182], [-7, -188], [2.9, -194], [-3, -197], [8, -192]]
+        .forEach(([x, z], i) => pohon(x, z, 0.85 + rand() * 0.35, i));
+      [[-4.4, -148], [4.5, -150], [-4.7, -156], [4.3, -158], [-3.9, -162], [4.4, -168], [-4.2, -170], [-3.2, -181], [3.9, -178],
+        [-5.2, -183], [4.2, -188], [-1.9, -190], [1.4, -186], [-6.5, -166], [6.6, -175]]
+        .forEach(([x, z], i) => semak(x, z, 0.8 + rand() * 0.5, i));
+    }
+
     // ------------------------------------------------------------------
     // LAYER 6 (Part C) & LAYER 7: Volumetric Light Shafts, Mist & Magic Rune Shader
     // ------------------------------------------------------------------

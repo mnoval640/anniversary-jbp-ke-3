@@ -147,27 +147,6 @@ scene.add(redup);
 
 let semua = [], daftar = [], dipilih = null, aktif = false, statusLama = "";
 
-// Pemandangan desa di bawah buku-buku (bagian atas gambarnya transparan, menyatu dengan langit)
-const matDesa = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
-const desa = new T.Mesh(new T.PlaneGeometry(1, 1), matDesa);
-desa.position.z = -8; desa.renderOrder = -10; desa.visible = false;
-scene.add(desa);
-new T.TextureLoader().load("aset/desa.webp", t => {
-  t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-  matDesa.map = t; matDesa.needsUpdate = true;
-});
-function aturDesa(dt, t2) {
-  matDesa.opacity = Math.max(0, Math.min(1, matDesa.opacity + (aktif ? dt : -dt) * 2.5));
-  desa.visible = !!matDesa.map && matDesa.opacity > .01;
-  if (!desa.visible) return;
-  const rasio = matDesa.map.image.width / matDesa.map.image.height;
-  const hh = (D - desa.position.z) * t2, hw = hh * camera.aspect;
-  const lebar = Math.max(2 * hh * .66 * rasio, 2 * hw * 1.02), tinggi = lebar / rasio;
-  // di layar tegak gambarnya digeser pelan supaya seluruh desa kebagian terlihat
-  const geser = (lebar - 2 * hw) / 2, f = .54 + (tenang ? 0 : .18 * Math.sin(waktu * .09));
-  desa.scale.set(lebar, tinggi, 1);
-  desa.position.set(Math.max(-geser, Math.min(geser, (.5 - f) * lebar)), -hh + tinggi / 2, desa.position.z);
-}
 const halus = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
 const qa = new T.Quaternion(), qTerbang = new T.Quaternion(), qDepan = new T.Quaternion();
@@ -223,7 +202,7 @@ const yangBisa = () => daftar.filter(b => !b.pergi).map(b => b.kena);
 function update(dt, diRak) {
   if (!diRak && aktif) lepas();     // pindah stasiun saat membaca = buku dilepas
   aktif = diRak;
-  const terlihat = aktif || matDesa.opacity > .01 || daftar.some(b => b.pergi);
+  const terlihat = aktif || daftar.some(b => b.pergi);
   if (!terlihat) { for (const b of daftar) b.masuk = 0; return false; }
   waktu += dt * (tenang ? .12 : 1);
   camera.aspect = innerWidth / Math.max(1, innerHeight);
@@ -233,7 +212,6 @@ function update(dt, diRak) {
   const skala = Math.max(.4, Math.min(.95, Math.sqrt(4 * hw * hh / (Math.max(1, daftar.length) * 7))));
   const jarak = Math.max((2.08 / .95) / (2 * t2 * camera.aspect), (PH / .68) / (2 * t2));
   posBaca.set(0, 0, D - jarak);
-  aturDesa(dt, t2);
 
   let habis = false;
   for (const b of daftar) {
