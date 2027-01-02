@@ -185,15 +185,16 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     }, { srgb: false, repeat: [2, 2] });
 
     // 4. Mossy Garden Earth
+    // Tekstur sengaja terang: warna tanah sudah datang dari vertex color (kalau gelap dua-duanya jadi hitam)
     const groundMap = makeCanvasTex(256, 256, (g, W, H) => {
-      g.fillStyle = "#1d4231";
+      g.fillStyle = "#c4d6c4";
       g.fillRect(0, 0, W, H);
       for (let i = 0; i < 3800; i++) {
         const pick = rand();
-        if (pick < 0.45) g.fillStyle = `rgba(34,82,56,${0.25 + rand() * 0.35})`;
-        else if (pick < 0.78) g.fillStyle = `rgba(22,56,42,${0.25 + rand() * 0.35})`;
-        else if (pick < 0.92) g.fillStyle = `rgba(48,36,68,${0.18 + rand() * 0.2})`;
-        else g.fillStyle = `rgba(74,116,66,${0.2 + rand() * 0.22})`;
+        if (pick < 0.45) g.fillStyle = `rgba(150,196,152,${0.35 + rand() * 0.4})`;
+        else if (pick < 0.78) g.fillStyle = `rgba(108,150,126,${0.3 + rand() * 0.35})`;
+        else if (pick < 0.92) g.fillStyle = `rgba(164,140,196,${0.25 + rand() * 0.3})`;
+        else g.fillStyle = `rgba(238,248,200,${0.35 + rand() * 0.35})`;
         const r = 2 + rand() * 7;
         g.fillRect(rand() * W, rand() * H, r, r);
       }
@@ -746,7 +747,7 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     const terrainGeo = new T.PlaneGeometry(88, 250, 100, 260);
     const tp = terrainGeo.attributes.position;
     const tColors = new Float32Array(tp.count * 3);
-    const cLow = new T.Color("#163529"), cMid = new T.Color("#25573f"), cHigh = new T.Color("#3b285e"), cPath = new T.Color("#2a2239");
+    const cLow = new T.Color("#2c6a58"), cMid = new T.Color("#4f9a68"), cHigh = new T.Color("#7a5aa8"), cPath = new T.Color("#6a5480");
 
     for (let i = 0; i < tp.count; i++) {
       const x = tp.getX(i);
@@ -788,6 +789,42 @@ export async function initJBP3D({ canvas, jejak, filosofi, onProgress, onReady, 
     });
     const terrainMesh = addMesh(terrainGeo, terrainMat, 0, 0, -85, scene, { cast: false, receive: true });
     terrainMesh.rotation.x = -Math.PI / 2;
+
+    // Rumput, bunga, dan jamur bercahaya supaya lahan tidak kosong (instanced, ringan di HP)
+    {
+      const o = new T.Object3D();
+      const tinggiTanah = (x, z) => {
+        const clear = Math.min(1, Math.max(0, (Math.abs(x) - 3.6) / 6.5));
+        let h = clear * (fbm(x * 0.08 + 5, z * 0.055 + 9, 4) * 3.8 + Math.sin(x * 0.16) * 0.45);
+        if (Math.abs(x) > 18) h += ((Math.abs(x) - 18) / 26) * 4.5 * fbm(x * 0.07, z * 0.05, 3);
+        return h;
+      };
+      const sebar = (geo, mat, jumlah, warna, y, min, max) => {
+        const inst = new T.InstancedMesh(geo, mat, jumlah);
+        for (let i = 0; i < jumlah; i++) {
+          let x, z;
+          do {
+            x = (rand() < 0.5 ? -1 : 1) * (1.9 + Math.pow(rand(), 1.4) * 14);
+            z = 8 - rand() * 188;
+          } while (pondCoords.some(([px, pz]) => Math.hypot(x - px, z - pz) < 5));
+          const k = min + rand() * (max - min);
+          o.position.set(x, tinggiTanah(x, z) + y * k, z);
+          o.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI, (rand() - 0.5) * 0.25);
+          o.scale.setScalar(k);
+          o.updateMatrix();
+          inst.setMatrixAt(i, o.matrix);
+          inst.setColorAt(i, new T.Color(warna[i % warna.length]));
+        }
+        scene.add(inst);
+      };
+      const n = isMobile ? 1 : 1.6;
+      sebar(new T.ConeGeometry(0.07, 0.42, 4), new T.MeshLambertMaterial({ color: "#ffffff", emissive: "#17402c" }),
+        Math.round(2600 * n), ["#4fae72", "#79c98a", "#3d9470", "#8fd19a"], 0.18, 0.6, 1.5);
+      sebar(new T.IcosahedronGeometry(0.08, 0), new T.MeshBasicMaterial({ color: "#ffffff" }),
+        Math.round(520 * n), ["#f7c95c", "#e79ad6", "#bfa2ff", "#fff1d6"], 0.2, 0.6, 1.3);
+      sebar(new T.SphereGeometry(0.17, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: "#ffffff" }),
+        Math.round(150 * n), ["#ff9ec4", "#8fe3e0", "#ffd27a"], 0.14, 0.7, 1.5);
+    }
 
     // Chamfered flagstone walkway with mossy stone curbs (InstancedMesh)
     const stoneCount = 132;
